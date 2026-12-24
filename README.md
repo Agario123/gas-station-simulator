@@ -1,5 +1,7 @@
 # Gas station simulator
 
+**Test Build 1** (December 24, 2026)
+
 A low-poly 3D gas station game that runs in the browser, on phones and computers. Made with Three.js.
 
 **Controls:** left thumb moves, drag the right side to look around, tap the red button to do things. On a keyboard: WASD to move, Shift to sprint, Space to jump, E for the red button, V to switch the view.
