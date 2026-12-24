@@ -1,6 +1,6 @@
 // How each kind of thing in a layout file is built. Add a new kind here, then use it in a layout.
 import * as THREE from './three.js';
-// The white person in a wheelchair, for the handicap space and its sign
+// The white person in a wheelchair, for the handicap space
 const wheelchair = (g, W, H) => {
   const s = Math.min(W, H) / 100; g.save(); g.translate(W / 2 - 50 * s, H / 2 - 50 * s); g.scale(s, s); g.strokeStyle = g.fillStyle = '#f2f3ef'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 7.5;
   g.beginPath(); g.arc(42, 21, 6.5, 0, 7); g.fill();
@@ -156,16 +156,6 @@ export const props = {
     for (const [[x0, z0], [x1, z1]] of t.lines) { const l = Math.hypot(x1 - x0, z1 - z0), k = (t.wide ?? 0.12) / 2 / l, nx = -(z1 - z0) * k, nz = (x1 - x0) * k; b.flat([[x0 + nx, z0 + nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x0 - nx, z0 - nz]], 0.022, t.color, { look: 'earth' }); }
   },
   wheelchair(b, t) { b.picture(0, 0.024, 0, t.w, t.h, (g, W, H) => { g.fillStyle = '#2458a8'; g.fillRect(0, 0, W, H); g.strokeStyle = '#f2f3ef'; g.lineWidth = W * 0.045; g.strokeRect(W * 0.05, W * 0.05, W * 0.9, H - W * 0.1); wheelchair(g, W, H); }, { flat: true, px: 256 }); },
-  // The sign at the head of the handicap space
-  parkingsign(b) {
-    b.tube(0, -0.05, 0, 0.035, 2.25, 'steel', { sides: 6 });
-    b.picture(0, 1.88, 0.045, 0.46, 0.66, (g, W, H) => {
-      g.fillStyle = '#f2f3ef'; g.fillRect(0, 0, W, H); g.strokeStyle = g.fillStyle = '#1f6b45'; g.lineWidth = W * 0.03; g.strokeRect(W * 0.04, W * 0.04, W * 0.92, H - W * 0.08);
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${H * 0.13}px Overpass, Arial, sans-serif`; g.fillText('RESERVED', W / 2, H * 0.16, W * 0.8); g.fillText('PARKING', W / 2, H * 0.3, W * 0.8);
-      const s = H * 0.54; g.save(); g.translate((W - s) / 2, H * 0.4); g.fillStyle = '#2458a8'; g.fillRect(0, 0, s, s); wheelchair(g, s, s); g.restore();
-    }, { px: 220 });
-    b.box(0, 1.55, 0.02, 0.46, 0.66, 0.015, 'steel', deco); b.sign(0, 1.42, 0.045, 0.46, 0.17, 'VAN ACCESSIBLE', { bg: '#2458a8' }); b.box(0, 1.335, 0.02, 0.46, 0.17, 0.015, 'steel', deco);
-  },
   tankcover(b, t) { b.tube(0, 0, 0, t.r + 0.05, 0.02, 'steel', { solid: false, sides: 16 }); b.tube(0, 0, 0, t.r, 0.028, t.color ?? '#2a2b2e', { solid: false, sides: 16 }); },
   stripes(b, t) { for (let i = 0; i <= t.lines; i++) b.box((i / t.lines - 0.5) * t.w, -0.005, 0, 0.1, 0.02, t.d, 'white', deco); },
   sidewalk(b, t) {

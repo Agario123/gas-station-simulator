@@ -112,7 +112,7 @@ async function start(hot) {
     if (stalker.hiding) return { label: 'Come out', act: () => { stalker.unhide(); sound.tap(); } };
     const nook = stalker.hideNear(player); if (nook) return { label: nook.label, act: () => stalker.hide(nook) };
     if (stalker.near(player)) return { label: stalker.label(), act: stalker.flip };
-    if (inArea(player)) return { label: shift.front() ? `Ring up ${shift.front().name}` : shift.pumps.some(p => p.state === 'calling') ? 'Turn on pump' : 'Use register', act: () => step(true) };
+    if (inArea(player)) return { label: shift.front() ? `Ring up ${shift.front().name}` : 'Use register', act: () => step(true) };
     const first = trevor.choice(true); if (first) return first;
     let best = null, near = 1.9;
     for (const v of shift.visitors) {

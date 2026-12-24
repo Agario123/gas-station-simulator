@@ -5,7 +5,7 @@ const money = c => (c < 0 ? '-$' : '$') + (Math.abs(c) / 100).toFixed(2);
 const day = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const COINS = [[2000, '$20'], [1000, '$10'], [500, '$5'], [100, '$1'], [25, '25¢']];
 const tall = { can: 0.18, bottle: 0.29, bag: 0.27, cup: 0.17, pack: 0.2, dog: 0.08 };   // so labels sit on top of things
-const states = { empty: 'Empty', coming: 'Empty', parked: 'Car here', calling: 'Turn on', ready: 'On', fueling: 'Pumping', broken: 'Broken' };
+const states = { empty: 'Empty', coming: 'Empty', parked: 'Car here', ready: 'On', fueling: 'Pumping', broken: 'Broken' };
 
 export function makeRegister({ photo, coin, shift, panel, tags, notify, close }) {
   let sale = null, tab = 'sale', shownFor = '', open = false;
@@ -89,11 +89,7 @@ export function makeRegister({ photo, coin, shift, panel, tags, notify, close })
       sale.wrong = good; sale.words = good ? 'What? My ID is fine!' : 'Aw, come on. Fine.';
       notify(good ? 'That ID was fine. You turned down a good customer.' : `Good call. ${why}`);
     },
-    pump(n) {
-      const p = shift.pumps[n - 1];
-      if (p.state === 'calling') { shift.authorize(n); return; }
-      if (sale?.step === 'scan') { sale.pump = n; sound.tap(); }
-    },
+    pump(n) { if (sale?.step === 'scan') { sale.pump = n; sound.tap(); } },
     gas(amount) { sale.fuel = [{ pump: sale.pump, amount }]; sale.pump = null; tab = 'sale'; sound.scan(); },
     nogas() { sale.fuel = []; sound.tap(); },
     total() {
@@ -125,8 +121,8 @@ export function makeRegister({ photo, coin, shift, panel, tags, notify, close })
   function pumpPad() {
     const choosing = sale?.step === 'scan';
     if (sale?.pump) return `<h3>How much on pump ${sale.pump}?</h3><div class="grid three">${[10, 20, 30, 40, 50].map(d => button('gas', `$${d}`, { arg: d * 100 })).join('')}${button('back', 'Back')}</div>`;
-    return `<p class="hint">${choosing ? 'Tap a pump to put gas on it. A yellow pump is waiting to be turned on.' : 'Tap a yellow pump to turn it on.'}</p><div class="grid pumps">${shift.pumps.map(p =>
-      button('pump', `<b>${p.number}</b><small${p.state === 'fueling' ? ` data-live="${p.number}"` : ''}>${states[p.state]}</small>`, { arg: p.number, look: p.state, off: p.state !== 'calling' && !(choosing && p.state === 'parked') })).join('')}</div>`;
+    return `<p class="hint">${choosing ? 'Tap a pump to put gas on it.' : 'Gas paid for in the store goes on here, while you ring them up.'}</p><div class="grid pumps">${shift.pumps.map(p =>
+      button('pump', `<b>${p.number}</b><small${p.state === 'fueling' ? ` data-live="${p.number}"` : ''}>${states[p.state]}</small>`, { arg: p.number, look: p.state, off: !(choosing && p.state === 'parked') })).join('')}</div>`;
   }
   actions.back = () => { sale.pump = null; };
   function ticket() {
@@ -181,9 +177,8 @@ export function makeRegister({ photo, coin, shift, panel, tags, notify, close })
     speak();
     for (const el of panel.querySelectorAll('[data-live]')) el.textContent = money(Math.floor(shift.pumps[el.dataset.live - 1].pumped));
     if (touching && !now) return;
-    const calling = shift.pumps.filter(p => p.state === 'calling').length;
     const html = `<header><div><strong>${sale ? sale.v.name : 'Register'}</strong><p>${sale ? `“${sale.words}”` : 'Ready for the next customer'}</p></div>${button('close', 'Step away')}</header>
-      <nav>${button('tab', 'Sale', { arg: 'sale', look: tab === 'sale' ? 'on' : '' })}${button('tab', `Pumps${calling ? ` <i>${calling}</i>` : ''}`, { arg: 'pumps', look: tab === 'pumps' ? 'on' : '' })}</nav><div class="body">${body()}</div>`;
+      <nav>${button('tab', 'Sale', { arg: 'sale', look: tab === 'sale' ? 'on' : '' })}${button('tab', 'Pumps', { arg: 'pumps', look: tab === 'pumps' ? 'on' : '' })}</nav><div class="body">${body()}</div>`;
     if (html !== shownFor) { shownFor = html; panel.innerHTML = html; }
     const wanted = sale?.step === 'scan' ? lines().map((l, i) => [l, i]).filter(([l]) => !l.scanned) : [];
     const key = wanted.map(([, i]) => i).join() + (sale?.v.name ?? '');
@@ -203,7 +198,7 @@ export function makeRegister({ photo, coin, shift, panel, tags, notify, close })
     get sale() { return sale; },
     show() {
       open = true; panel.hidden = tags.hidden = false;
-      tab = !shift.front() && shift.pumps.some(p => p.state === 'calling') ? 'pumps' : 'sale';
+      tab = 'sale';
       this.update();
     },
     hide() { open = false; panel.hidden = tags.hidden = true; shift.serving = null; shownFor = ''; tags.dataset.key = ''; },

@@ -22,7 +22,7 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
   const { places } = layout;
   const nav = makeNav(world.colliders, { x0: -12.4, x1: 28, z0: -11.4, z1: 13 });
   const traffic = makeTraffic(scene, world, layout);
-  const pumps = layout.pumps.map(p => ({ ...p, state: 'empty', visitor: null, amount: 0, pumped: 0 }));   // empty, parked, calling, ready, fueling
+  const pumps = layout.pumps.map(p => ({ ...p, state: 'empty', visitor: null, amount: 0, pumped: 0 }));   // empty, parked, ready, fueling
   const line = [], visitors = [], people = new Map(), items = new Map();
   const totals = { sales: 0, tips: 0, served: 0, missed: 0, fines: 0, repairs: 0, damage: 0, stolen: 0 };
   const trouble = makeTrouble({ scene, world, layout, data: breakdowns, clock, pumps, notify, totals });
@@ -99,17 +99,13 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
 
     if (v.plan === 'fill') {
       yield* walk(v, p.x + 0.45, p.z + p.side * 0.85); yield* turnTo(v, p.side > 0 ? 0 : Math.PI);
-      p.state = 'calling'; sound.call();
-      notify(`Pump ${p.number} is calling. Turn it on from the register.`, 'pump' + p.number);
-      if (!(yield* until(() => p.state === 'ready', PATIENCE))) {
-        totals.missed++; p.state = 'parked'; notify(`${v.name} got tired of waiting at pump ${p.number}.`, 'pump' + p.number);
-      } else {
-        const amount = Math.round(between(18, 62)) * 100;
-        yield* fuel(v, amount);
-        totals.sales += amount; totals.served++; shift.changed();
-        notify(`Pump ${p.number}: ${v.name} paid $${amount / 100} by card at the pump.`, 'pump' + p.number);
-        v.say(v.c.thanks, 4);
-      }
+      // Card in the pump, no need to ask anybody
+      p.state = 'ready'; yield* wait(between(1.4, 2.4)); if (Math.hypot(shift.player.x - v.x, shift.player.z - v.z) < 9) sound.card();
+      const amount = Math.round(between(18, 62)) * 100;
+      yield* fuel(v, amount);
+      totals.sales += amount; totals.served++; shift.changed();
+      notify(`Pump ${p.number}: ${v.name} paid $${amount / 100} by card at the pump.`, 'pump' + p.number);
+      v.say(v.c.thanks, 4);
       return yield* leave(v);
     }
 
@@ -161,10 +157,10 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
       const other = pick(c.likes.filter(k => k !== c.always)), early = h >= 5 && h < 11;
       return { plan: 'shop', keys: early ? [other, 'coffee'] : Math.random() < 0.5 ? [c.always, other] : [c.always], gas: Math.random() < 0.3 ? pick([2000, 3000]) : 0, cash: Math.random() < c.pays };
     }
-    // The first three teach one thing each: ringing up, turning on a pump, then prepaid gas
+    // The first ones teach one thing each: ringing up, then gas paid for in the store. The third pays at the pump, so there is nothing to do
     if (count === 1) return { plan: 'shop', keys: ['coffee', 'pretzels'], gas: 0, cash: true };
-    if (count === 2) return { plan: 'fill' };
-    if (count === 3) return { plan: 'shop', keys: ['water', 'cola'], gas: 2000, cash: false };
+    if (count === 2) return { plan: 'shop', keys: ['water', 'cola'], gas: 2000, cash: false };
+    if (count === 3) return { plan: 'fill' };
     if (Math.random() < 0.27) return { plan: 'fill' };
     const bag = [...c.likes].sort(() => Math.random() - 0.5).slice(0, 1 + Math.floor(Math.random() * 3));
     return { plan: 'shop', keys: bag, gas: Math.random() < 0.55 ? pick([1000, 2000, 2000, 3000, 4000, 5000]) : 0, cash: Math.random() < c.pays };
@@ -237,7 +233,6 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
     },
     skipLessons() { count = Math.max(count, 3); },
     front: () => line[0]?.ready ? line[0] : null,
-    authorize(number) { const p = pumps[number - 1]; if (p.state !== 'calling') return false; p.state = 'ready'; sound.card(); return true; },
     update(dt, player) {
       shift.time += dt; shift.player = player;
       clock.tick(dt); trouble.update(dt, count >= 3); haunt.update(dt, player, visitors, !!shift.serving); stalker.strong = clock.day * 24 + clock.hour - ericCame < 24; stalker.update(dt, player);
