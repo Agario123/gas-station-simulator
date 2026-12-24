@@ -188,7 +188,7 @@ export function makePlayer(person, world, limits, start) {
     }
 
     if (dt > 0) { p.going.x = (p.x - fromX) / dt; p.going.z = (p.z - fromZ) / dt; }
-    const { size } = p.mod; person.group.scale.setScalar(size);
+    const size = p.mod.size * person.size; person.group.scale.setScalar(p.mod.size);   // tall people see more
     roll = near(roll, (p.bike ? p.bike.lean * 0.3 : 0) + Math.sin(wobble * 1.1) * drunk * 0.07, dt * 8);
     camera.rotation.set(p.pitch, p.yaw, roll, 'YXZ');
     if (p.view === 'first') {

@@ -1,9 +1,10 @@
 // The pause menu. While it is open the game stands still, but the sky still follows the clock.
 import { makeClock } from './clock.js';
+import { cleanName } from './maker.js';
 
 const MODES = ['all', 'effects', 'off'];
 
-export function makeMenu({ $, saves, save, trevor, clock, shift, sound, fetchBike, below }) {
+export function makeMenu({ $, saves, save, trevor, maker, clock, shift, sound, fetchBike, below }) {
   const box = $('menu'), choices = [...box.querySelectorAll('[data-sound]')];
   const keep = { get: () => { try { return localStorage.getItem('sound'); } catch { return null; } }, set: v => { try { localStorage.setItem('sound', v); } catch {} } };
   const show = () => { for (const b of choices) b.setAttribute('aria-pressed', b.dataset.sound === sound.mode); $('now').textContent = clock.text(); };
@@ -16,7 +17,7 @@ export function makeMenu({ $, saves, save, trevor, clock, shift, sound, fetchBik
     const { state, clues, errands, backseat, errand } = trevor, known = clues.filter(c => state.clues.includes(c.key)).length;
     $('book').innerHTML = `<div class="counts"><p><b>${Math.min(state.done, errands.length)} of ${errands.length}</b><span>errands for Trevor</span></p><p><b>${state.seen.length} of ${backseat.length}</b><span>things in his back seat</span></p><p><b>${known} of ${clues.length}</b><span>clues</span></p></div>`
       + (errand ? `<p class="hint"><b>Right now:</b> ${errand.item} for ${errand.place}.</p>` : '') + '<h3>Who is Trevor?</h3><ul class="recipes">'
-      + clues.map(c => state.clues.includes(c.key) ? `<li><b>${c.title}</b><span>${c.text}</span></li>` : `<li class="none"><b>???</b><span>${c.hint}</span></li>`).join('') + '</ul>'
+      + clues.map(c => state.clues.includes(c.key) ? `<li><b>${c.title}</b><span>${trevor.words(c.text)}</span></li>` : `<li class="none"><b>???</b><span>${c.hint}</span></li>`).join('') + '</ul>'
       + (state.seen.length ? `<h3>Seen in the back seat</h3><p class="hint">${backseat.filter(b => state.seen.includes(b.key)).map(b => b.name).join(', ')}</p>` : '');
   }
 
@@ -29,7 +30,7 @@ export function makeMenu({ $, saves, save, trevor, clock, shift, sound, fetchBik
       const does = asking === n ? button('erase', 'Yes, erase it') + button('no', 'Keep it')
         : !d && !mine ? button('erase', 'New game')
         : (mine ? playing() ? button('save', 'Save now', hunted) : '' : button('load', 'Load')) + (d ? button('ask', 'New game') : '');
-      return `<li${mine ? ' class="mine"' : ''}><p><b>Save ${n}${mine ? ' (this game)' : ''}</b><span>${asking === n ? 'Erase this save and start again from Day 1?' : about(d)}</span></p><div>${does}</div></li>`;
+      return `<li${mine ? ' class="mine"' : ''}><p><b>Save ${n}${mine ? ' (this game)' : ''}${d?.me?.name ? ' · ' + (cleanName(d.me.name) || 'Slade') : ''}</b><span>${asking === n ? 'Erase this save and start again from Day 1?' : about(d)}</span></p><div>${does}</div></li>`;
     }).join('');
     $('files-note').textContent = words || (hunted && playing() ? 'You can\'t save while something is hunting you.' : 'The game also saves by itself while you play. Saves stay on this device, in this browser.');
   }
@@ -55,6 +56,7 @@ export function makeMenu({ $, saves, save, trevor, clock, shift, sound, fetchBik
   for (const b of choices) b.addEventListener('click', () => { sound.setMode(b.dataset.sound); keep.set(sound.mode); show(); sound.tap(); });
   // Skipping ahead also ends the three practice customers, so the regulars can show up right away
   $('hour').addEventListener('click', () => { clock.skipHour(); shift.skipLessons(); show(); sound.tap(); });
+  $('mirror').addEventListener('click', () => { menu.toggle(false); maker.show(); });
   $('fetch').addEventListener('click', () => { fetchBike(); menu.toggle(false); sound.tap(); });
   // For trying out the night without waiting for the 50/50 chance
   $('haunt').addEventListener('click', () => { if (shift.haunt.begin()) menu.toggle(false); });

@@ -58,8 +58,8 @@ export const trevorProps = {
   lonedoor(b) { for (const s of [-1, 1]) b.box(s * 0.56, -0.05, 0, 0.12, 2.3, 0.16, '#e9e4d6'); b.box(0, 2.13, 0, 1.24, 0.14, 0.18, '#e9e4d6', no); b.box(0, 0, 0, 1.0, 2.13, 0.07, '#3f6f5f'); for (const s of [-1, 1]) for (const f of [-1, 1]) for (const [y, h] of [[0.2, 0.75], [1.1, 0.8]]) b.box(s * 0.23, y, f * 0.038, 0.34, h, 0.012, '#4f8674', no); for (const f of [-1, 1]) b.blob(0.4, 1.02, f * 0.08, 0.04, 0.04, 0.04, '#d9b04a', { detail: 1 }); b.box(0, 0, 0.55, 0.9, 0.025, 0.5, '#8a7a54', no); b.box(0, 1.55, 0.05, 0.16, 0.12, 0.02, '#d9b04a', no); },
 };
 
-// The picture in the bunker. second: how it looks at the very end
-export function picture1974(second) {
+// The picture in the bunker. you: your look, for how it is at the very end
+export function picture1974(you) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 384; const g = c.getContext('2d'), r = (color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
   r('#eadfc4', 0, 0, 512, 384); g.save(); g.beginPath(); g.rect(22, 22, 468, 300); g.clip();
   r('#cdb98e', 0, 0, 512, 210); r('#a28a5c', 0, 210, 512, 120); r('#b59d6c', 0, 232, 512, 12);
@@ -68,13 +68,20 @@ export function picture1974(second) {
   g.fillStyle = '#5e3f24'; g.font = '800 27px Overpass, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('RACEAWAY', 165, 107);
   for (const x of [118, 196]) { r('#6e4f30', x, 176, 28, 58); r('#e6d9b8', x + 5, 182, 18, 14); }
   g.strokeStyle = '#5e3f24'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(290, 90); g.lineTo(490, 116); g.stroke(); for (let i = 0; i < 9; i++) { const x = 300 + i * 21, y = 91 + i * 2.7; g.fillStyle = i % 2 ? '#8a6a42' : '#efe4c8'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 15, y + 2); g.lineTo(x + 7, y + 18); g.fill(); }
-  const man = (x, shirt, pants, hair, beard) => {
+  const man = (x, shirt, pants, hair, beard, skin = '#d8b78a', beardColor = hair) => {
     g.fillStyle = 'rgba(60,40,20,.3)'; g.beginPath(); g.ellipse(x, 312, 30, 6, 0, 0, 7); g.fill(); r(pants, x - 17, 250, 15, 60); r(pants, x + 2, 250, 15, 60); r('#3f2c1a', x - 19, 305, 18, 8); r('#3f2c1a', x + 1, 305, 18, 8);
-    g.fillStyle = shirt; g.beginPath(); g.roundRect(x - 22, 188, 44, 68, 11); g.fill(); r(shirt, x - 32, 194, 12, 30); r(shirt, x + 20, 194, 12, 30); r('#d3b083', x - 31, 222, 9, 32); r('#d3b083', x + 22, 222, 9, 32); r('#3f2c1a', x - 32, 240, 11, 6);
-    g.fillStyle = '#d8b78a'; g.beginPath(); g.ellipse(x, 164, 16, 23, 0, 0, 7); g.fill(); g.fillStyle = hair; g.beginPath(); g.ellipse(x, 150, 17, 12, 0, Math.PI, 0); g.fill(); if (beard) { g.globalAlpha = 0.5; g.beginPath(); g.ellipse(x, 176, 13, 10, 0, 0, Math.PI); g.fill(); g.globalAlpha = 1; }
+    g.fillStyle = shirt; g.beginPath(); g.roundRect(x - 22, 188, 44, 68, 11); g.fill(); r(shirt, x - 32, 194, 12, 30); r(shirt, x + 20, 194, 12, 30); r(skin, x - 31, 222, 9, 32); r(skin, x + 22, 222, 9, 32); r('#3f2c1a', x - 32, 240, 11, 6);
+    g.fillStyle = skin; g.beginPath(); g.ellipse(x, 164, 16, 23, 0, 0, 7); g.fill(); g.fillStyle = hair; g.beginPath(); g.ellipse(x, 150, 17, 12, 0, Math.PI, 0); g.fill(); if (beard) { g.fillStyle = beardColor; g.globalAlpha = 0.5; g.beginPath(); g.ellipse(x, 176, 13, 10, 0, 0, Math.PI); g.fill(); g.globalAlpha = 1; }
     for (const s of [-1, 1]) { g.fillStyle = '#fbf3df'; g.beginPath(); g.ellipse(x + s * 6.5, 162, 5, 5.5, 0, 0, 7); g.fill(); g.fillStyle = '#2a1c10'; g.beginPath(); g.arc(x + s * 6.5, 162, 1.8, 0, 7); g.fill(); } g.strokeStyle = '#6a4428'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 6, 175); g.quadraticCurveTo(x, 178, x + 6, 175); g.stroke();
   };
-  man(second ? 238 : 262, '#a59a80', '#8f7a54', '#7d5f3a', true); if (second) man(312, '#a8322a', '#4a4236', '#33241a', false);
+  man(you ? 238 : 262, '#a59a80', '#8f7a54', '#7d5f3a', true);
+  if (you) {   // faded like the rest of the picture, but it is you
+    const old = (c, k = 0.32) => '#' + new THREE.Color(c).lerp(new THREE.Color('#a98c5c'), k).getHexString(), bald = you.hairStyle === 'bald' && you.hat === 'none';
+    man(312, old(you.shirt), old(you.pants), bald ? old(you.skin, 0.2) : old(you.hat === 'none' ? you.hair : you.cap), !!you.beard, old(you.skin, 0.2), old(you.hair));
+    if (you.long) for (const s of [-1, 1]) r(old(you.hair), s > 0 ? 324 : 292, 152, 8, 36);
+    if (you.hat === 'cap') r(old(you.cap), 298, 148, 28, 5); if (you.hat === 'cowboy') { g.fillStyle = old(you.cap); g.beginPath(); g.ellipse(312, 149, 31, 5, 0, 0, 7); g.fill(); }
+    if (you.glasses) { g.strokeStyle = '#2a1c10'; g.lineWidth = 2; for (const s of [-1, 1]) g.strokeRect(312 + s * 6.5 - 6, 157, 12, 11); }
+  }
   g.restore(); g.fillStyle = '#5e3f24'; g.font = 'italic 700 25px Georgia, serif'; g.fillText('Opening day, 1974', 256, 356);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; return map;
 }

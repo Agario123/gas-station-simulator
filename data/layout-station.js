@@ -33,6 +33,7 @@ export const stationLayout = {
   },
   // What can break besides the pumps. spot: where you stand to fix it. places: what customers cannot buy meanwhile
   // x, y, z, size: the glass that goes dark. side 1 faces the highway, -1 faces the back
+  mirror: [13.45, -10.45],   // stand here to change how you look
   breakable: {
     coolers: [
       { name: 'energy drink cooler', places: ['energy'], spot: [4.93, -3.45, 0], x: 4.93, y: 1.27, z: -2.79, side: -1, size: [0.7, 1.42] },

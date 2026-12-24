@@ -122,7 +122,7 @@ function build(k) {
 
   // ---- Body ----
   const loose = k.loose ?? 0, skirt = k.legs === 'skirt';
-  const torso = [[0.735 - loose * 0.5, 0.18 * hips + loose, 0.123 + loose], [0.86, 0.166 * hips + loose * 0.8, 0.118 + loose * 0.8], [0.98, 0.149 * width + loose * 0.6, 0.108 + loose * 0.5], [1.12, 0.17 * width, 0.115], [1.22, 0.186 * shoulders, 0.108], [1.285, 0.188 * shoulders, 0.092], [1.318, 0.158 * shoulders, 0.08], [1.35, 0.108 * shoulders, 0.073], [1.385, 0.066, 0.068]], bottom = torso[0][0];
+  const torso = [[0.735 - loose * 0.5, 0.18 * hips + loose, 0.123 + loose], [0.86, 0.166 * hips + loose * 0.8, 0.118 + loose * 0.8], [0.98, 0.149 * width + loose * 0.6, 0.108 + loose * 0.5], [1.12, 0.17 * width, 0.115], [1.22, 0.186 * shoulders, 0.108], [1.285, 0.188 * shoulders, 0.092], [1.318, 0.158 * shoulders, 0.08], [1.35, 0.108 * shoulders, 0.073], [1.385, 0.066, 0.068]], bottom = skirt ? 0.84 : torso[0][0];
   const body = (a, y) => { const [rx, rz] = along(torso, y), f = max(0, cos(a)), sq = 1 + 0.07 * sin(a * 2) ** 2; return [sin(a) * rx * sq, y, -cos(a) * rz * sq - f * (belly * Math.exp(-(((y - 0.95) / 0.13) ** 2)) + bust * Math.exp(-(((y - 1.16) / 0.065) ** 2)))]; };
   const spine = p => { const t = ease(0.84, 1.08, p[1]); return [['chest', t], ['hips', 1 - t]]; };
   sheet((u, v) => body(mix(-PI / 2, PI / 2, u), mix(bottom, 1.385, v)), 14, 16, { part: 'front', spot: p => [-p[0], p[1]], joint: spine });

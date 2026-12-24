@@ -14,8 +14,8 @@ export const stops = [
   { x: 190, z: 17.4, yaw: E, face: S, say: 'Highway sounds like the ocean if you squint.' },
   { x: -192, z: 17.4, yaw: E, face: S, say: 'Took a wrong turn. Then took it again, on purpose.' },
 ];
-// What he says when you find him. {time} is what the clock says. He never looks at his watch
-export const greetings = ["Hey, how's it going?", 'Oh, hey. {time}, by the way.', 'There you are. Nice bike.', 'Hey. Small world.', "Hey, how's it going? Feels like I just saw you.", "It's {time}. In case you were wondering."];
+// What he says when you find him. {time} is what the clock says, {name} is you. He never looks at his watch
+export const greetings = ["Hey, how's it going?", 'Oh, hey. {time}, by the way.', 'There you are, {name}. Nice bike.', 'Hey. Small world.', "Hey, how's it going? Feels like I just saw you.", "It's {time}. In case you were wondering."];
 // Said now and then once you have met him a few times
 export const later = ['You looked at that picture yet?', 'I passed you. You waved.', "People always ask how I get around. I just leave earlier.", 'I used to know the guy who moved that bale.'];
 
@@ -63,6 +63,6 @@ export const clues = [
   { key: 'miles', title: 'The odometer', text: 'You looked at the dashboard. This car has gone 4 miles. Ever.', hint: 'Keep looking in the back of his car. Then look in the front.' },
   { key: 'kevin', title: "Kevin's sleeve", text: 'Kevin the scarecrow is wearing an old work shirt from your station. The name tag says TREVOR.', hint: 'Somebody has a birthday.' },
   { key: 'box', title: 'The label', text: 'The label on the humming box said: To Trevor. From Trevor. Deliver by 1974.', hint: 'Do the whole list. All of it.' },
-  { key: 'two', title: 'The picture changed', text: 'There are two people in the picture now. The new one has a red shirt and your face. On the back it says: Good first day, Slade.', hint: 'When you know everything else, look at the first thing again.', last: true },
+  { key: 'two', title: 'The picture changed', text: 'There are two people in the picture now. The new one is you. On the back it says: Good first day, {name}.', hint: 'When you know everything else, look at the first thing again.', last: true },
 ];
 export const MEETINGS = 3, LOOKS = 4;   // how many times you meet him on the road, or look in the back, before he slips up

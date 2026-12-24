@@ -20,7 +20,7 @@ export function makeTrevor({ scene, world, shift, clock, notify, me, slade, bike
   function learn(key, wait = 4500) {
     if (has(key)) return;
     state.clues.push(key); const c = clues.find(c => c.key === key);
-    setTimeout(() => { notify(c.text, 'clue'); sound.haunt(); if (key !== 'two') notify('Added to your notebook, in the menu.', 'book'); }, wait);
+    setTimeout(() => { notify(trevor.words(c.text), 'clue'); sound.haunt(); if (key !== 'two') notify('Added to your notebook, in the menu.', 'book'); }, wait);
   }
 
   // ---- The back of the car. Something new every time he turns up ----
@@ -62,7 +62,7 @@ export function makeTrevor({ scene, world, shift, clock, notify, me, slade, bike
   function talk(v) {
     sound.tap();
     if (v === guest && !met) {
-      met = true; state.meetings++; const words = greetings[(state.meetings - 1) % greetings.length].replace('{time}', clockTime()); chats = 0; if (state.meetings >= MEETINGS) learn('watch'); v.say(words[0].toUpperCase() + words.slice(1)); return;
+      met = true; state.meetings++; const words = greetings[(state.meetings - 1) % greetings.length].replace('{time}', clockTime()).replace('{name}', slade.choices.name); chats = 0; if (state.meetings >= MEETINGS) learn('watch'); v.say(words[0].toUpperCase() + words.slice(1)); return;
     }
     if (state.after) { v.say(errands.find(e => e.key === state.after).after, 6); state.after = null; return; }
     if (state.errand) { v.say(`It goes to ${errand().place.replace(/^Kevin/, 'Kevin')}. No rush.`, 5); return; }
@@ -115,6 +115,7 @@ export function makeTrevor({ scene, world, shift, clock, notify, me, slade, bike
       if (!has('photo')) return learn('photo', 200);
       notify('Opening day, 1974. Trevor is almost smiling. There is an empty space next to him.', 'clue');
     },
+    words: text => text.replace('{name}', slade.choices.name), get you() { return slade.look; },
     pictureChanged: () => has('two') || (has('photo') && allButLast()),
     save: () => ({ ...state }),
     update(dt) {
