@@ -1,0 +1,246 @@
+// Starts the game and runs it frame by frame.
+import * as THREE from './three.js';
+import { locations } from '../data/locations.js';
+import { characters, friends } from '../data/characters.js';
+import { makePhotos } from './photo.js';
+import { makeBunker } from './bunker.js';
+import { makeMixer, makeBuzz } from './drinks.js';
+import { makeRoads } from './roads.js';
+import { makeBike } from './bike.js';
+import { makeCoin } from './coin.js';
+import { makeMenu } from './menu.js';
+import { breakdowns } from '../data/breakdowns.js';
+import { buildWorld } from './world.js';
+import { makePerson } from './person.js';
+import { makeInput } from './input.js';
+import { makePlayer } from './player.js';
+import { makeShift } from './shift.js';
+import { makeRegister } from './register.js';
+import { makeScreen } from './screen.js';
+import { sound } from './sound.js';
+import { makeClock } from './clock.js';
+import { customers } from '../data/customers.js';
+import { products } from '../data/products.js';
+import { pocketItems } from '../data/pocket-items.js';
+
+const $ = id => document.getElementById(id);
+
+async function start(saved) {
+  // Signs are painted with this font, so give it a moment to arrive
+  await Promise.race([document.fonts.load('800 40px Overpass').catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+
+  const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: true, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(65, 1, 0.08, 260);
+
+  const { layout, roads, bunker: hideout } = locations.station, limits = { ...roads.limits };
+  const world = buildWorld(scene, layout, roads, hideout.secret);
+  // Buildings never move, so their shadows are drawn once
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+
+  const slade = makePerson(characters.slade.look);
+  scene.add(slade.group);
+  const input = makeInput($('game'), $('stick'), $('knob'), $('jump'), $('sprint'));
+  const player = makePlayer(slade, world, limits, layout.start);
+  if (saved?.at) {
+    Object.assign(player, saved.at);
+    // The building may have changed since then, so never wake up inside a wall
+    if (player.blocked(player.x, player.z)) Object.assign(player, { x: layout.start.x, z: layout.start.z });
+  }
+
+  // ---- The shift: customers, register, and what the action button does ----
+  const screen = makeScreen({ $, camera });
+  const clock = makeClock(saved?.clock);
+  const shift = makeShift({ scene, world, layout, customers, friends, products, breakdowns, clock, notify: screen.notify });
+  Object.assign(shift.totals, saved?.totals);
+  if (shift.totals.served > 2) shift.skipLessons();
+  shift.changed = () => screen.till(shift.totals, shift.trouble.text());
+  const { haunt, stalker } = shift; haunt.pocket.push(...(saved?.pocket ?? []).filter(k => pocketItems[k])); haunt.changed = () => { shift.changed(); screen.pocket(haunt.pocket, pocketItems, k => { if (!menu.open) (stalker.on ? stalker : haunt).use(k); }); };
+  shift.trouble.changed = () => shift.changed(); shift.changed();
+  const photos = makePhotos(renderer);
+  shift.onPerson = (c, person) => photos.take(c.look, person);
+  const coin = shift.coin = makeCoin(scene, layout.register.coin);
+  const register = makeRegister({ photo: photos.get, coin, shift, panel: $('panel'), tags: $('tags'), notify: screen.notify, close: () => step(false) });
+  const desk = layout.register, inArea = ({ x, z }) => x > desk.area.x0 && x < desk.area.x1 && z > desk.area.z0 && z < desk.area.z1;
+  const step = on => { if (on) register.show(); else register.hide(); document.body.classList.toggle('working', on); };
+  const eye = new THREE.PerspectiveCamera(), here = new THREE.Vector3(); let lean = 0;   // lean: 0 walking, 1 at the register
+  eye.position.set(...desk.eye); eye.lookAt(...desk.look);
+
+  // ---- The electric bike ----
+  const bike = makeBike(scene, layout.bike, saved?.bike);
+  let told = false;
+  const riding = on => {
+    document.body.classList.toggle('riding', on); $('jump').textContent = on ? 'Hop' : 'Jump'; $('sprint').textContent = on ? 'Boost' : 'Sprint';
+    if (on && !told) { told = true; screen.notify('Tap Hop for a bunny hop. Hold it, then let go, for a bigger one.', 'bike'); }
+  };
+  const getOff = () => { player.dismount(); riding(false); };
+  const passing = makeRoads(scene, world, roads); shift.near = roads.nearStore;
+  let toldAway = false, atEdge = false;
+  function watchRoads(dt) {
+    passing.update(dt, player, world.daylight.night > 0.3);
+    if (shift.away && !toldAway) { toldAway = true; screen.notify('Enjoy the ride! No new customers will come until you are back near the store.', 'away'); }
+    const l = roads.limits, edge = player.bike ? player.edge : player.x < l.minX + 1 || player.x > l.maxX - 1 || player.z < l.minZ + 1 || player.z > l.maxZ - 1;
+    if (edge && !atEdge) screen.notify('This is as far as the map goes for now.', 'edge');
+    atEdge = edge;
+  }
+  const { traffic } = shift; traffic.extra = () => bike.ridden ? [] : [bike.box];
+  function watchBike() {
+    if (!bike.ridden) {
+      if ([...traffic.cars, ...passing.cars].some(c => c.moving && bike.x > c.solid.x0 - 0.8 && bike.x < c.solid.x1 + 0.8 && bike.z > c.solid.z0 - 0.8 && bike.z < c.solid.z1 + 0.8)) { bike.goHome(); screen.notify('Your bike was in the way, so it went back to the ice machines.', 'bike'); }
+    } else if (Math.abs(bike.speed) > 5) for (const v of shift.visitors) if (!v.gone && !v.ready && Math.hypot(v.x - bike.x, v.z - bike.z) < 1.3 && !(v.dodged > shift.time - 8)) { v.dodged = shift.time; v.say(['Whoa! Watch it!', 'Hey! Slow down!', 'Nice bike!'][Math.floor(Math.random() * 3)], 3); }
+  }
+
+  // ---- The antlered thing ----
+  stalker.camera = camera; stalker.changed = () => haunt.changed();
+  stalker.fade = on => $('fade').classList.toggle('on', on); stalker.dread = k => { $('dread').style.opacity = (k * 0.85).toFixed(2); };
+  stalker.onCatch = () => { document.body.classList.add('caught'); step(false); if (player.bike) getOff(); };
+  stalker.wake = up => { if (up) return document.body.classList.remove('caught'); Object.assign(player, { x: 9.2, y: 0.14, z: -4.6, yaw: -Math.PI / 2, pitch: 0.05, facing: -Math.PI / 2 }); if (!bike.ridden) bike.goHome(); };
+
+  // What can be done from where the player stands
+  const choice = () => {
+    if (register.open || mixer.open || bunker.pooling || stalker.held) return null;
+    const odd = bunker.choice(); if (odd || bunker.inside) return odd?.wait ? null : odd;
+    if (player.bike) return player.air ? null : { label: 'Get off', act: getOff };
+    if (stalker.hiding) return { label: 'Come out', act: () => { stalker.unhide(); sound.tap(); } };
+    const nook = stalker.hideNear(player); if (nook) return { label: nook.label, act: () => stalker.hide(nook) };
+    if (stalker.near(player)) return { label: stalker.label(), act: stalker.flip };
+    if (inArea(player)) return { label: shift.front() ? `Ring up ${shift.front().name}` : shift.pumps.some(p => p.state === 'calling') ? 'Turn on pump' : 'Use register', act: () => step(true) };
+    let best = null, near = 1.9;
+    for (const v of shift.visitors) {
+      const d = Math.hypot(v.x - player.x, v.z - player.z);
+      if (!v.gone && d < near) { near = d; best = v; }
+    }
+    if (shift.canFix(best)) return { label: `Quick Fix, ${best.name}?`, act: () => shift.askFix(best) };
+    if (shift.canOdds(best)) return { label: `Odds and Ends, ${best.name}?`, act: () => shift.askOdds(best) };
+    const mess = haunt.near(player); if (mess) return { label: 'Sweep up', act: () => haunt.sweep(mess) };
+    const broken = shift.trouble.near(player);
+    if (broken && !broken.busy) return broken.due ? { label: 'Repairman is coming', act() {} } : { label: `Call repairman, $${breakdowns.repairman.cost / 100}`, act: () => shift.trouble.call(broken) };
+    if (Math.hypot(bike.x - player.x, bike.z - player.z) < 1.7 && Math.abs(bike.y - player.y) < 1) return { label: 'Ride the bike', act: () => { if (buzz.tipsy > 1.6) return screen.notify('You are too wobbly to ride. Walk it off, or have some tea.', 'bike'); player.mount(bike); riding(true); sound.motorOn(); } };
+    return best && { label: `Talk to ${best.name}`, act: () => { best.chat = (best.chat ?? -1) + 1; best.say(best.chat % 2 ? best.c.about : shift.greetings(best)[(best.chat / 2) % shift.greetings(best).length], 5); sound.tap(); } };
+  };
+  // ---- The secret bunker, its bar, and what the drinks do ----
+  const bunker = makeBunker({ scene, world, roads, layout: hideout, player, limits, notify: screen.notify, fade: on => $('fade').classList.toggle('on', on), clock, saved: saved?.bunker, input, $ });
+  world.daylight.bunker(hideout.lamps, bunker.at);
+  const buzz = makeBuzz({ scene, player, person: slade, world, shift, chips: $('buzz'), canvas: $('game'), notify: screen.notify, passOut: bunker.passOut });
+  const atBar = on => { if (on) { mixer.show(); } else mixer.hide(); document.body.classList.toggle('working', on); };
+  const mixer = makeMixer({ panel: $('mixer'), glass: bunker, memory: bunker.memory, serve: buzz.drink, close: () => atBar(false) });
+  bunker.wantsBar = () => atBar(true); bunker.finished = mixer.all;
+  bunker.tea = () => { buzz.sober(1.5); screen.notify('Hot tea and a biscuit. You feel a little more sensible.', 'tea'); };
+  const barEye = new THREE.PerspectiveCamera(); barEye.position.set(hideout.bar.eye[0] + bunker.at, hideout.bar.eye[1], hideout.bar.eye[2]); barEye.lookAt(hideout.bar.look[0] + bunker.at, hideout.bar.look[1], hideout.bar.look[2]);
+
+  const menu = makeMenu({ $, clock, below: () => bunker.inside, shift, sound, fetchBike: () => { if (bunker.inside) return screen.notify('The bike will wait up there.', 'bike'); if (bike.ridden) getOff(); bike.goHome(); screen.notify('Your bike is back beside the ice machines.', 'bike'); } });
+  haunt.changed();
+  const act = () => { if (document.body.classList.contains('playing') && !menu.open) choice()?.act(); };
+  $('act').addEventListener('click', act);
+  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyE') act(); if (e.code === 'Escape' && bunker.pooling && !menu.open) bunker.den.pool.close(); else if (e.code === 'Escape' && mixer.open && !menu.open) atBar(false); else if (e.code === 'Escape' && register.open && !menu.open) step(false); else if ((e.code === 'Escape' || e.code === 'KeyP') && document.body.classList.contains('playing')) menu.toggle(); });
+  $('clock').addEventListener('click', () => { clock.switchLength(); screen.notify(`A full day now takes ${clock.length} minutes.`, 'clock'); sound.tap(); });
+  $('game').addEventListener('pointerdown', e => register.tapAt(e.clientX, e.clientY, screen.place));
+
+  // Sharpness drops by itself if the tablet can't keep up
+  let sharp = Math.min(devicePixelRatio || 1, 1.75);
+  let fov = 62;
+  const resize = () => {
+    renderer.setPixelRatio(sharp);
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight;
+    fov = camera.aspect < 1 ? 78 : 62; camera.fov = fov;
+    camera.updateProjectionMatrix();
+  };
+  addEventListener('resize', resize); resize();
+
+  const showView = () => { $('view').textContent = player.view === 'first' ? 'Third person' : 'First person'; };
+  const flip = () => { player.switchView(); showView(); };
+  $('view').addEventListener('click', flip);
+  addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !register.open && !menu.open && !bunker.pooling && document.body.classList.contains('playing')) flip(); });
+  showView();
+
+  const full = () => document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
+  if (document.fullscreenEnabled) {
+    $('full').hidden = false;
+    $('full').addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : full());
+  }
+  const play = () => { document.body.classList.add('playing'); $('play').blur(); };
+  $('play').disabled = false; $('play').textContent = 'Start shift';
+  $('play').addEventListener('click', play);
+  if (saved?.playing) play();
+  const peeking = { sprint: false, held: false, away: true, takeJump: () => (input.takeJump(), false), direction: () => ({ x: 0, y: 0 }), takeLook: () => input.takeLook() };
+  const still = { sprint: false, held: false, away: true, takeJump: () => (input.takeJump(), false), direction: () => ({ x: 0, y: 0 }), takeLook: () => (input.takeLook(), { x: 0, y: 0 }) };
+
+  // 60 frames a second saves battery and heat. Tap the number at the top left to switch it off or on
+  const store = { get: () => { try { return localStorage.getItem('cap60'); } catch { return null; } }, set: v => { try { localStorage.setItem('cap60', v); } catch {} } };
+  let capped = store.get() !== 'off', shown = '--';
+  const showFps = () => { $('fps').textContent = `${shown} fps${capped ? ' (max 60)' : ''}`; };
+  $('fps').addEventListener('click', () => { capped = !capped; store.set(capped ? 'on' : 'off'); showFps(); });
+  showFps();
+
+  let post = [eye, $('panel')], covered = [0, 0], shownTime = '', wasBelow = false;
+  let last = performance.now(), frames = 0, since = last, due = 0;
+  renderer.setAnimationLoop(now => {
+    if (capped) {
+      if (now < due - 2) return;
+      due = Math.max(due + 1000 / 60, now);
+    }
+    const gap = now - last; last = now;
+    const dt = Math.min(0.05, gap / 1000);
+    const playing = document.body.classList.contains('playing') && !menu.open;
+    if (playing) input.rest(dt);
+    if (!menu.open) { bunker.update(dt); if (playing) buzz.update(dt); }
+    player.update(menu.open ? 0 : dt, (bunker.scope || stalker.hiding) && playing ? peeking : playing && !register.open && !mixer.open && !bunker.pooling && !stalker.held ? input : still, camera);
+    if (bunker.scope) { bunker.peek(camera); if (playing) stalker.scope(dt, bunker.scope, hideout.secret); }
+    if (stalker.hiding) { const { at, eye } = stalker.hiding; camera.position.set(at[0], 0.14 + eye, at[1]); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); slade.group.visible = false; }
+    world.daylight.beam(player.bike);
+    const wide = fov + (player.rush > 0.02 ? player.rush * 7 : 0); if (Math.abs(wide - camera.fov) > 0.05) { camera.fov = wide; camera.updateProjectionMatrix(); }
+    // Glide between the walking camera and the spot behind the register
+    lean = Math.max(0, Math.min(1, lean + (register.open || mixer.open ? dt : -dt) * 3)); if (register.open) post = [eye, $('panel')]; if (mixer.open) post = [barEye, $('mixer')];
+    if (lean > 0) {
+      const t = lean * lean * (3 - 2 * lean);
+      camera.position.lerp(post[0].position, t); camera.quaternion.slerp(post[0].quaternion, t);
+      const busy = register.open || mixer.open;
+      if (busy) slade.group.visible = false;
+      const box = post[1].getBoundingClientRect(), tall = innerHeight > innerWidth;
+      if (busy) covered = tall ? [0, box.height] : [box.width, 0];
+      camera.setViewOffset(innerWidth, innerHeight, covered[0] / 2 * t, covered[1] / 2 * t, innerWidth, innerHeight);
+    } else if (camera.view?.enabled) camera.clearViewOffset();
+    if (bunker.inside && bunker.den.pool.camera(camera, menu.open ? 0 : dt, bunker.at) && bunker.pooling) slade.group.visible = false;
+    shift.eyes = register.open || player.view === 'first' ? camera.position : null;
+    // The store stands still while you are in the bunker. Through the periscope you still see cars go by
+    if (playing && !bunker.inside) { shift.update(dt, player); coin.update(dt); watchRoads(dt); watchBike(); } else if (playing && bunker.scope) passing.update(dt, { ...bunker.scope }, world.daylight.night > 0.3);
+    if (!playing || !bike.ridden) sound.motor(null);
+    // Indoors and away from the windows, shadows can wait
+    if (world.daylight.set(clock.hour, player.z < -5 || world.shut || bunker.inside)) renderer.shadowMap.needsUpdate = true;
+    const time = clock.text(); if (time !== shownTime) { shownTime = time; $('clock').textContent = time; }
+    if (bunker.inside !== wasBelow) { wasBelow = bunker.inside; if (wasBelow) stalker.dread(0); else stalker.surface(); if (wasBelow) $('till').textContent = 'Store closed · Paused'; else shift.changed(); }
+    world.update(dt, player, camera);
+    camera.updateMatrixWorld();
+    register.update(p => screen.place(p));
+    screen.button((playing ? choice() : null)?.label);
+    screen.bubbles(bunker.inside ? [] : haunt.ghost ? [...shift.visitors, haunt.ghost] : shift.visitors, player, register.sale?.v, here);
+    renderer.render(scene, camera);
+    if (gap > 500) { frames = 0; since = now; return; }
+    frames++;
+    if (now - since > 2000) {
+      const fps = frames * 1000 / (now - since);
+      shown = Math.round(fps); showFps();
+      if (fps < 50) world.thin();
+      if (fps < 45 && sharp > 0.8) { sharp = Math.max(0.8, sharp * 0.85); resize(); }
+      frames = 0; since = now;
+    }
+  });
+
+  window.claude?.hot?.snapshot?.(() => ({
+    playing: document.body.classList.contains('playing'),
+    bunker: bunker.memory.keep(), totals: shift.totals, clock: clock.save(), pocket: haunt.pocket, bike: { x: bike.x, y: bike.y - bike.lift, z: bike.z, yaw: bike.yaw },
+    at: { ...(bunker.inside || player.script ? { x: hideout.secret.x + 1.2, z: hideout.secret.z } : { x: player.x, z: player.z }), yaw: player.yaw, pitch: player.pitch, facing: player.facing, view: player.view },
+  }));
+  const ahead = () => { if (shift.prepare()) setTimeout(ahead, 140); }; setTimeout(ahead, 400);
+  window.game = { scene, player, renderer, world, shift, register, camera, clock, sound, bike, slade, passing, bunker, buzz, mixer };
+}
+
+const boot = data => start(data).catch(err => {
+  console.error(err);
+  $('play').textContent = 'Could not start';
+  $('note').textContent = 'The 3D view could not start: ' + err.message + '. Try closing other tabs and reloading.';
+});
+if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});
