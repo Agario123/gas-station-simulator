@@ -14,9 +14,9 @@ export function makeScreen({ $, camera }) {
       while ($('notes').children.length > 3) $('notes').firstChild.remove();
       setTimeout(() => { el.remove(); if (notes.get(key) === el) notes.delete(key); }, 6500);
     },
-    till({ sales, tips, served, fines, repairs, damage, stolen }, broken) {
+    till({ sales, tips, served, fines, repairs, damage, stolen, waste }, broken) {
       const dollars = c => (c < 0 ? '-$' : '$') + (Math.abs(c) / 100).toFixed(2);
-      $('till').textContent = `Sales ${dollars(sales)} · Served ${served}` + (tips ? ` · Tips ${dollars(tips)}` : '') + (fines ? ` · Fines ${dollars(fines)}` : '') + (repairs ? ` · Repairs ${dollars(repairs)}` : '') + (damage ? ` · Broken bottles ${dollars(damage)}` : '') + (stolen ? ` · Stolen ${dollars(stolen)}` : '') + (broken ? ` · Broken: ${broken}` : '');
+      $('till').textContent = `Sales ${dollars(sales)} · Served ${served}` + (tips ? ` · Tips ${dollars(tips)}` : '') + (fines ? ` · Fines ${dollars(fines)}` : '') + (repairs ? ` · Repairs ${dollars(repairs)}` : '') + (waste ? ` · Propane lost ${dollars(waste)}` : '') + (damage ? ` · Broken bottles ${dollars(damage)}` : '') + (stolen ? ` · Stolen ${dollars(stolen)}` : '') + (broken ? ` · Broken: ${broken}` : '');
     },
     // The things from Danny. Tap one to use it
     pocket(keys, items, use) {

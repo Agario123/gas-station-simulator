@@ -12,13 +12,13 @@ export function makeRegister({ photo, coin, shift, panel, tags, notify, close })
   const lines = () => sale.v.order.lines;
   const kept = () => lines().filter(l => l.scanned && !l.refused);
   // Discounts are for store items only, never gas. Always a round number of quarters, in the customer's favor
-  const goods = () => kept().reduce((n, l) => n + l.price, 0);
+  const goods = () => kept().reduce((n, l) => n + (l.propane ? 0 : l.price), 0), gasTank = () => kept().reduce((n, l) => n + (l.propane ? l.price : 0), 0);
   const saved = () => Math.min(goods(), Math.ceil(goods() * sale.off / 100 / 25) * 25);
-  const total = () => goods() - saved() + sale.fuel.reduce((n, f) => n + f.amount, 0);
+  const total = () => goods() - saved() + gasTank() + sale.fuel.reduce((n, f) => n + f.amount, 0);
   const needsId = () => lines().some(l => l.id && l.scanned) && !sale.checked;
 
   function begin(v) {
-    sale = { v, fuel: [], step: 'scan', off: 0, checked: !!v.c.regular, words: v.ask, given: 0, hand: [], pump: null };
+    sale = { v, fuel: [], step: v.asking ? 'propane' : 'scan', off: 0, checked: !!v.c.regular, words: v.asking ? v.propane.ask : v.ask, given: 0, hand: [], pump: null };
     v.sale = sale; tab = 'sale'; shift.serving = v; v.until = 0;
   }
   function finish(done) {
@@ -65,6 +65,8 @@ export function makeRegister({ photo, coin, shift, panel, tags, notify, close })
   }
 
   const actions = {
+    // Propane: go out and fill it first, and ring it up after
+    propane(yes) { const v = sale.v; v.answer = yes; v.ready = false; v.sale = null; sale = null; shift.serving = null; if (yes === 'yes') { sound.card(); close(); } else sound.tap(); },
     call, settle,
     nobet() { sale.noBet = true; actions.total(); sale.words = `${sale.v.c.bet.no} ${sale.words}`; },
     tab(name) { tab = name; if (sale) sale.pump = null; },
@@ -135,7 +137,8 @@ export function makeRegister({ photo, coin, shift, panel, tags, notify, close })
     if (tab === 'pumps') return pumpPad();
     if (!sale) return '<p class="hint">Nobody is ready at the counter. You can step away, or watch the pumps.</p>';
     const { step } = sale;
-    if (sale.choosing && step === 'scan') return `<h3>Discount for ${sale.v.name}</h3><p class="hint">Store items only, not gas. Rounded up to the next quarter.</p>
+    if (step === 'propane') { const n = sale.v.propane.n; return `<h3>${n > 1 ? `${n} propane tanks` : 'A propane tank'} to fill</h3><p class="hint">Fill ${n > 1 ? 'them' : 'it'} at the cage around the left side of the store, then come back and ring it up.</p><div class="row">${button('propane', 'Not now', { arg: 'no' })}${button('propane', 'Meet me out there', { arg: 'yes', look: 'main' })}</div>`; }
+    if (sale.choosing && step === 'scan') return `<h3>Discount for ${sale.v.name}</h3><p class="hint">Store items only, not gas or propane. Rounded up to the next quarter.</p>
       <div class="grid three">${[10, 20, 30, 40, 50].map(n => button('off', `${n}%`, { arg: n, look: n === sale.off ? 'gold' : '' })).join('')}${button('off', 'None', { arg: 0 })}</div>`;
     if (step === 'id') {
       const { id } = sale.v.order, limit = new Date(); limit.setFullYear(limit.getFullYear() - 21);

@@ -20,11 +20,11 @@ const years = n => { const d = new Date(); d.setFullYear(d.getFullYear() + n); r
 
 export function makeShift({ scene, world, layout, customers, friends = [], products, breakdowns, notify, clock }) {
   const { places } = layout;
-  const nav = makeNav(world.colliders, { x0: -12.4, x1: 28, z0: -11.4, z1: 13 });
+  const nav = makeNav(world.colliders, { x0: -20, x1: 28, z0: -11.4, z1: 13 });
   const traffic = makeTraffic(scene, world, layout);
   const pumps = layout.pumps.map(p => ({ ...p, state: 'empty', visitor: null, amount: 0, pumped: 0 }));   // empty, parked, ready, fueling
   const line = [], visitors = [], people = new Map(), items = new Map();
-  const totals = { sales: 0, tips: 0, served: 0, missed: 0, fines: 0, repairs: 0, damage: 0, stolen: 0 };
+  const totals = { sales: 0, tips: 0, served: 0, missed: 0, fines: 0, repairs: 0, damage: 0, stolen: 0, waste: 0 };
   const trouble = makeTrouble({ scene, world, layout, data: breakdowns, clock, pumps, notify, totals });
   const haunt = makeHaunt({ scene, world, layout, creature: creatures.coldone, items: pocketItems, max: POCKETS, clock, notify, totals, taken: day => stalker.night(day).on });   // never both in one night
   const stalker = makeStalker({ scene, world, layout, creature: creatures.antlered, clock, notify, totals, pocket: haunt.pocket, items: pocketItems, nav });
@@ -39,7 +39,7 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
 
   // ---- What one customer does, step by step. 'yield' means wait for the next frame ----
   function* wait(s) { let t = 0; while (t < s) t += yield; }
-  function* until(ready, limit = Infinity, paused = () => false) { let t = 0; while (!ready()) { if (t > limit) return false; const dt = yield; if (!paused(dt)) t += dt; } return true; }
+  function* until(ready, limit = Infinity, paused = () => false) { let t = 0; while (!ready()) { if (t > limit) return false; const dt = yield; t += dt * (1 - paused(dt)); } return true; }   // paused: true, false, or how much slower time goes
   function* turnTo(v, yaw) { for (let i = 0; i < 60; i++) { const d = Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw)); if (Math.abs(d) < 0.05) break; v.yaw += d * Math.min(1, (yield) * 9); } v.yaw = yaw; }
   function* walk(v, x, z, still = () => true) {
     const path = nav.path(v.x, v.z, x, z, traffic.parked()) ?? [[x, z]];
@@ -50,11 +50,11 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
         if (d < 0.08) break;
         const dt = yield;
         if (!still()) return;
-        const step = Math.min(d, WALK * dt), nx = v.x + dx / d * step, nz = v.z + dz / d * step;
+        const step = Math.min(d, WALK * (v.pace ?? 1) * dt), nx = v.x + dx / d * step, nz = v.z + dz / d * step;
         const me = shift.player, close = Math.hypot(me.x - nx, me.z - nz) < 0.55 && Math.hypot(me.x - nx, me.z - nz) < Math.hypot(me.x - v.x, me.z - v.z);
         if ((close && held < 1.5) || (traffic.danger(nx, nz) && held < 4)) { held += dt; if (close && held > 1.4) v.say('Excuse me!', 2); continue; }
         if (held > 0) held = close ? held : Math.max(0, held - dt);
-        v.x = nx; v.z = nz; v.speed = WALK;
+        v.x = nx; v.z = nz; v.speed = WALK * (v.pace ?? 1);
         const want = Math.atan2(-dx, -dz); v.yaw += Math.atan2(Math.sin(want - v.yaw), Math.cos(want - v.yaw)) * Math.min(1, dt * 10);
       }
     }
@@ -68,6 +68,37 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
     while (p.pumped < amount) p.pumped = Math.min(amount, p.pumped + (yield) * 260);
     scene.remove(hose); hose.geometry.dispose();
     p.state = 'parked'; yield* wait(0.6);
+  }
+  // Wait in line until it is their turn
+  function* queue(v) {
+    line.push(v);
+    for (let spot = -1; ;) {   // move up as the line gets shorter
+      const now = Math.min(line.indexOf(v), places.line.length - 1), [x, z, turn] = places.line[now];
+      if (now !== spot) { spot = now; yield* walk(v, x, z, () => Math.min(line.indexOf(v), places.line.length - 1) === now); continue; }
+      yield* turnTo(v, yawOf(turn));
+      if (spot === 0) break;
+      yield;
+    }
+  }
+  // Propane: ask at the counter, bring the tanks to the cage, wait, and carry them back to the car. Gives back whether anything was filled
+  function* tanks(v) {
+    const { shop } = shift, p = v.pump, place = layout.propane, { words } = shop;
+    yield* queue(v);
+    v.asking = v.ready = true; v.say(v.propane.ask, 6); notify(`${v.name} is at the register.`, 'counter'); let nagged = false;
+    yield* until(() => { if (!nagged && v.waited > PATIENCE * 0.55) { nagged = true; v.say('Hello? Anybody working?', 5); } return v.answer; }, PATIENCE, dt => { const busy = shift.serving === v; if (!busy) v.waited += dt; return busy; });
+    v.asking = v.ready = false; v.sale = null; v.waited = 0; line.splice(line.indexOf(v), 1);
+    if (v.answer !== 'yes') { totals.missed++; if (v.answer) v.say(words.no, 4); else { v.say(words.gone, 5); notify(`${v.name} got tired of waiting and left.`); } return false; }
+    const job = shop.begin(v), many = job.tanks.length > 1, trunk = [p.x + 0.2, traffic.lane(p) + 1.2]; v.pace = 1.45; v.say(shop.say(v, many ? 'yes2' : 'yes'), 4);
+    yield* walk(v, ...trunk); yield* wait(0.8); v.person.hold(shop.inHand()); sound.clunk();
+    yield* walk(v, ...place.drop); yield* turnTo(v, Math.PI / 2); v.person.hold(null); shop.setDown(); v.say(shop.say(v, 'waiting'), 5);
+    yield* walk(v, place.wait[0], place.wait[1]); yield* turnTo(v, yawOf(place.wait[2]));
+    let asked = false, time = 0; const filled = yield* until(() => { if (!asked && time > shop.rules.patience * 0.5) { asked = true; v.say(words.nag, 5); } return job.state === 'filled'; }, shop.rules.patience, dt => { const busy = shop.open; if (!busy) time += dt; return busy; });
+    if (!filled) { totals.missed++; v.say(words.gone, 5); notify(`${v.name} got tired of waiting for propane and left.`, 'propane'); job.state = 'filled'; v.order.lines = []; } else yield* wait(1.2);
+    yield* walk(v, ...place.drop); yield* turnTo(v, Math.PI / 2); v.person.hold(shop.inHand());
+    yield* walk(v, ...trunk); v.person.hold(null); const done = filled ? job.tanks.filter(t => t.gallons) : []; shop.end(); sound.clunk(); yield* wait(0.6); v.pace = 1;
+    v.propane.lines = done.map(t => ({ key: 'propane', propane: true, name: `Propane, ${t.gallons.toFixed(1)} gal${t.light ? ', light' : ''}`, price: t.price, scanned: true }));
+    v.ask = v.order.lines.length ? words.shop : words.pay;
+    return done.length > 0;
   }
   // A friend with tools goes to the broken thing and fixes it
   function* repair(v) {
@@ -109,38 +140,33 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
       return yield* leave(v);
     }
 
+    if (v.propane && !(yield* tanks(v)) && !(v.answer === 'yes' && v.order.lines.length)) { shift.changed(); return yield* leave(v); }
     for (const l of v.order.lines) {
       const [x, z, turn] = places[products[l.key].at];
       yield* walk(v, x + between(-0.2, 0.2), z); yield* turnTo(v, yawOf(turn)); yield* wait(between(1, 2.2));
       if (trouble.blocks(products[l.key].at)) { l.skip = true; v.say(pick(breakdowns.warm), 4); yield* wait(1.2); continue; }
       v.person.hold(itemMesh(l.key));
     }
-    v.order.lines = v.order.lines.filter(l => !l.skip);
+    v.order.lines = [...(v.propane?.lines ?? []), ...v.order.lines.filter(l => !l.skip)];
     if (!v.order.lines.length && !v.order.gas) { totals.missed++; notify(`${v.name} left with nothing. The ${trouble.text() || 'cooler'} is broken.`, 'warm'); shift.changed(); return yield* leave(v); }
-    line.push(v);
-    for (let spot = -1; ;) {   // move up as the line gets shorter
-      const now = Math.min(line.indexOf(v), places.line.length - 1), [x, z, turn] = places.line[now];
-      if (now !== spot) { spot = now; yield* walk(v, x, z, () => Math.min(line.indexOf(v), places.line.length - 1) === now); continue; }
-      yield* turnTo(v, yawOf(turn));
-      if (spot === 0) break;
-      yield;
-    }
+    yield* queue(v);
     // Everything goes on the counter
     v.person.hold(null);
     const at = layout.register.items, n = v.order.lines.length;
     v.order.lines.forEach((l, i) => {
+      if (l.propane) return;
       l.mesh = itemMesh(l.key); l.mesh.position.set(at.x + (i % 2 ? 0.12 : -0.08), at.y, at.z + (i - (n - 1) / 2) * 0.3); l.mesh.rotation.y = Math.PI / 2; scene.add(l.mesh);
     });
     if (trouble.dark) { v.order.cash = true; if (!v.c.visits) v.ask = pick(breakdowns.dark) + v.gasWords; }   // no power, no card reader
     v.ready = true; v.say(v.ask, 6); notify(`${v.name} is at the register.`, 'counter');
     let nagged = false;
-    const served = yield* until(() => { if (!nagged && v.waited > PATIENCE * 0.55) { nagged = true; v.say('Hello? Anybody working?', 5); } return v.done; }, trouble.dark ? PATIENCE * 0.6 : PATIENCE, dt => { const busy = shift.serving === v || v.sale?.hold; if (!busy) v.waited += dt; return busy; });
+    const served = yield* until(() => { if (!nagged && v.waited > PATIENCE * 0.55) { nagged = true; v.say('Hello? Anybody working?', 5); } return v.done; }, trouble.dark ? PATIENCE * 0.6 : PATIENCE, dt => { const busy = shift.serving === v || v.sale?.hold ? 1 : shift.shop?.job ? 0.5 : 0; v.waited += dt * (1 - busy); return busy; });
     v.ready = false;
     for (const l of v.order.lines) if (l.mesh) scene.remove(l.mesh);
     line.splice(line.indexOf(v), 1);
     if (v.fix && (!served || v.order.lines.some(l => l.refused))) { if (served) v.say(v.c.fix.deal, 4); v.fix.busy = null; v.fix = null; }
     if (!served) { totals.missed++; v.say("Forget it, I'll go somewhere else.", 5); notify(`${v.name} got tired of waiting and left.`); }
-    else if (v.order.lines.some(l => l.scanned && !l.refused)) v.person.hold(itemMesh('bag'));
+    else if (v.order.lines.some(l => l.scanned && !l.refused && !l.propane)) v.person.hold(itemMesh('bag'));
     shift.changed();
     if (v.fix) yield* repair(v);
     if (v.done?.fuel) { p.state = 'ready'; yield* fuel(v, v.done.fuel); }
@@ -192,6 +218,9 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
       v.wants = !!c.deal && Math.random() < 0.3 && !(c.fix && trouble.worst()) && !omen(c);   // regulars ask for a discount now and then
       v.ask = (c.fix && trouble.worst() ? c.fix.notice : omen(c) ? omen(c) : v.wants ? pick(c.deal.ask) : pick(greetings(v))) + v.gasWords;
     }
+    // Now and then somebody needs propane. The regulars still do their shopping after it
+    const wants = count > 4 && !stalker.on && todo.plan === 'shop' && !visitors.some(o => o.propane) ? shift.shop?.wanted(c, clock.hour, !!friend) : null;
+    if (wants) { v.propane = wants; v.wants = false; v.order.gas = 0; v.gasWords = ''; if (!friend) v.order.lines = v.order.lines.slice(0, Math.random() < 0.3 ? 1 : 0); }
     if (friend) notify(c.fix && trouble.worst() ? `${c.name} is here! He can fix ${trouble.worst().places ? 'the ' : ''}${trouble.worst().name}.` : `${c.name} is here!`);
     p.state = 'coming'; p.visitor = v;
     v.life = life(v); v.life.next();

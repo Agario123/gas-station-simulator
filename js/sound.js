@@ -158,6 +158,7 @@ export const sound = {
   fixed() { [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.22, { type: 'triangle', volume: 0.09 })); },
   smash(near = 1) { noise(0, 0.3, { freq: 3200, volume: 0.28 * near, type: 'highpass' }); noise(0, 0.12, { freq: 700, volume: 0.25 * near }); for (let i = 0; i < 6; i++) tone(2300 + (i * 677) % 2600, 0.03 + i * 0.055, 0.16, { type: 'sine', volume: 0.05 * near }); },
   wobble() { for (let i = 0; i < 6; i++) tone(1900 + (i % 2) * 240, i * 0.14, 0.05, { type: 'triangle', volume: 0.035 }); },
+  hiss(k) { noise(0, 0.32, { freq: 4300, q: 0.7, volume: 0.13 * k }); },
   sweep() { for (const s of [0, 0.28, 0.56]) noise(s, 0.24, { freq: 2600, volume: 0.09 }); for (const s of [0.1, 0.4]) tone(3100, s, 0.08, { type: 'sine', volume: 0.025 }); },
   buzz() { tone(120, 0, 0.16, { type: 'sawtooth', volume: 0.03 }); noise(0, 0.05, { freq: 5200, volume: 0.05 }); },
   hum() { tone(55, 0, 4.6, { type: 'sine', volume: 0.12, to: 49 }); tone(82.6, 0, 4.2, { type: 'triangle', volume: 0.045, to: 73 }); },

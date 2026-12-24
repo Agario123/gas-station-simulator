@@ -33,6 +33,8 @@ export const stationLayout = {
   },
   // What can break besides the pumps. spot: where you stand to fix it. places: what customers cannot buy meanwhile
   // x, y, z, size: the glass that goes dark. side 1 faces the highway, -1 faces the back
+  // Filling propane at the cage. stand: you. wait: the customer and which way they look. drop: where they stand to set it down. tank: where it is filled. hose: where the hose starts
+  propane: { stand: [-17.35, -11.2], wait: [-16.7, -9.3, 2], drop: [-17.75, -11.2], tank: [-18.7, 0.13, -11.2], hose: [-19.3, 1.32, -11.2], eye: [-17.42, 1.12, -10.85], look: [-18.9, 0.42, -11.2] },
   mirror: [13.45, -10.45],   // stand here to change how you look
   breakable: {
     coolers: [
@@ -302,13 +304,14 @@ export const stationLayout = {
     { kind: 'lightbox', x: 9, z: -11.62, turn: 2 },   // the breakers for the lights outside
     { kind: 'portapotty', x: -14.2, z: -12.2, turn: 3 },
     { kind: 'acunit', x: -9, z: -12.1 }, { kind: 'acunit', x: -1, z: -12.1 },
-    { kind: 'bollard', x: -17.4, z: -10.6 },
+    { kind: 'bollard', x: -17.9, z: -9.75 },
     { kind: 'bigsign', x: -14.7, z: 13.2, name: names.neighbor, lines: ['SEAFOOD MARKET', 'BEER - WINE'], screen: ['FILL', 'PROPANE', 'TANKS HERE!'] },
     { kind: 'planter', x: 11.2, z: 13.2 },
     { kind: 'pole', x: 12, z: 12.8, h: 10 }, { kind: 'pole', x: -46, z: 12.8, h: 10 }, { kind: 'pole', x: 66, z: 12.8, h: 10 },
     { kind: 'wires', from: -46, to: 66, z: 12.8, y: 8.6 },
     { kind: 'pole', x: 7, z: -13.9, h: 8 },
-    { kind: 'propanetank', x: -23, z: -11.2 },   // a guess from the map view
+    { kind: 'propanetank', x: -23, z: -11.2 }, 
+    { kind: 'propanecage', x: -19.05, z: -11.2, turn: 1 },
 
     // ---- Crabs to Stay: outside only for now ----
     { kind: 'barn', x: -39.5, z: -5, w: 13, d: 9, name: names.neighbor },

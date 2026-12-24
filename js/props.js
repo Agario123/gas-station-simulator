@@ -819,6 +819,24 @@ export const props = {
     for (const s of [-1, 1]) { b.blob(s * 1.9, 1.1, 0, 0.35, 0.6, 0.6, '#f7f7f2'); props.bollard(b, {}, s * 2.5, 1.2); }
     b.sign(0, 1.15, 0.62, 1.6, 0.34, 'PROPANE', { bg: 'white', fg: 'red' });
   },
+  // The cage beside the big tank where small tanks are filled. The open side is its front
+  propanecage(b) {
+    const w = 1.9, d = 1.7, h = 2.15, y = 0.13;
+    b.box(0, 0, 0, w + 0.2, y, d + 0.2, 'concrete'); 
+    for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) b.box(x, y, z, 0.07, h, 0.07, 'steel');
+    for (const z of [-d / 2, d / 2]) b.box(0, y + h - 0.05, z, w, 0.06, 0.06, 'steel', deco); for (const x of [-w / 2, w / 2]) b.box(x, y + h - 0.05, 0, 0.06, 0.06, d, 'steel', deco);
+    // Chain link, back and sides
+    for (let i = 1; i < 14; i++) { b.box((i / 14 - 0.5) * w, y, -d / 2, 0.012, h, 0.012, 'metal', deco); for (const x of [-w / 2, w / 2]) if (i < 13) b.box(x, y, (i / 13 - 0.5) * d, 0.012, h, 0.012, 'metal', deco); }
+    for (let i = 1; i < 12; i++) { b.box(0, y + i / 12 * h, -d / 2, w, 0.012, 0.012, 'metal', deco); for (const x of [-w / 2, w / 2]) b.box(x, y + i / 12 * h, 0, 0.012, 0.012, d, 'metal', deco); }
+    b.collide(0, y, -d / 2, w, h, 0.08); for (const x of [-w / 2, w / 2]) b.collide(x, y, 0, 0.08, h, d);
+    b.box(0, y + h, 0, w + 0.3, 0.05, d + 0.3, 'white', deco);
+    // The filler: a meter on a stand, a pipe from the big tank, and the scale the small tank stands on
+    b.box(0, y, -0.5, 0.5, 1.45, 0.34, '#e8e9e4'); b.box(0, y + 0.95, -0.32, 0.38, 0.34, 0.02, 'black', deco); b.box(0, y + 1.1, -0.305, 0.3, 0.12, 0.01, '#ffd34d', deco);
+    b.tube(0.42, y + 0.25, -0.62, 0.035, 1.0, 'steel', { ...deco, sides: 8 }); b.tube(0, y + 1.15, -0.3, 0.03, 0.12, 'steel', { ...deco, axis: 'z', sides: 8 }); b.tube(0.42, y + 1.25, -0.62, 0.09, 0.03, 'red', { ...deco, sides: 10 });
+    b.tube(0.42, 0.3, -1.3, 0.035, 1.3, 'steel', { ...deco, axis: 'z', sides: 8 });
+    b.box(0, y - 0.01, 0.35, 0.46, 0.012, 0.46, 'steel', deco);
+    b.sign(0, y + h - 0.2, d / 2 + 0.06, 1.7, 0.3, 'PROPANE FILL', { bg: 'white', fg: 'red' }); b.sign(-0.62, y + 1.5, -d / 2 + 0.03, 0.5, 0.3, ['NO', 'SMOKING'], { bg: 'red' }); b.sign(0.62, y + 1.5, -d / 2 + 0.03, 0.5, 0.3, ['$4.00', 'A GALLON'], { bg: '#e8c23a', fg: 'black' });
+  },
   barn(b, t) {
     const w = t.w, d = t.d;
     b.box(0, 0, 0, w, 3, d, 'red'); b.collide(0, 3, 0, w, 2, d);
