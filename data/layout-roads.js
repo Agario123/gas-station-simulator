@@ -61,6 +61,9 @@ export const roadLayout = {
     ...[[-52, -68], [-40, -76], [-22, -66], [-50, -91], [-13, -80]].map(([x, z], i) => ({ kind: 'haybale', x, z, turn: i % 2 })),
     { kind: 'field', x: 62, z: -78, w: 78, d: 40, color: '#7a5f3f', rows: 15 },
 
+    // ---- Where Trevor's errands go (data/trevor.js) ----
+    { kind: 'bootpost', x: -44, z: -56.1 }, { kind: 'mailbox', x: -145, z: -36, turn: 3 }, { kind: 'scarecrow', x: 60, z: -78 }, { kind: 'picnic', x: 18, z: -104 }, { kind: 'gnomering', x: -176, z: -90 }, { kind: 'lonedoor', x: 226.5, z: 14 },
+
     // ---- Trees ----
     ...trees(18, -132, -76, -98, -34),
     ...trees(7, 112, 136, -92, -34),

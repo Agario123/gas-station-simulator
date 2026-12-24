@@ -10,6 +10,7 @@ import { makeBike } from './bike.js';
 import { makeCoin } from './coin.js';
 import { makeMenu } from './menu.js';
 import { makeSaves } from './saves.js';
+import { makeTrevor } from './trevor.js';
 import { breakdowns } from '../data/breakdowns.js';
 import { buildWorld } from './world.js';
 import { makePerson } from './person.js';
@@ -100,6 +101,9 @@ async function start(hot) {
   stalker.onCatch = () => { document.body.classList.add('caught'); step(false); if (player.bike) getOff(); };
   stalker.wake = up => { if (up) return document.body.classList.remove('caught'); Object.assign(player, { x: 9.2, y: 0.14, z: -4.6, yaw: -Math.PI / 2, pitch: 0.05, facing: -Math.PI / 2 }); if (!bike.ridden) bike.goHome(); };
 
+  // ---- Trevor's errands, his car, and finding him out on the roads ----
+  const trevor = makeTrevor({ scene, world, shift, clock, notify: screen.notify, me: characters.trevor, slade, bike, player, chip: $('errand'), saved: saved?.trevor });
+
   // What can be done from where the player stands
   const choice = () => {
     if (register.open || mixer.open || bunker.pooling || stalker.held) return null;
@@ -109,6 +113,7 @@ async function start(hot) {
     const nook = stalker.hideNear(player); if (nook) return { label: nook.label, act: () => stalker.hide(nook) };
     if (stalker.near(player)) return { label: stalker.label(), act: stalker.flip };
     if (inArea(player)) return { label: shift.front() ? `Ring up ${shift.front().name}` : shift.pumps.some(p => p.state === 'calling') ? 'Turn on pump' : 'Use register', act: () => step(true) };
+    const first = trevor.choice(true); if (first) return first;
     let best = null, near = 1.9;
     for (const v of shift.visitors) {
       const d = Math.hypot(v.x - player.x, v.z - player.z);
@@ -120,10 +125,10 @@ async function start(hot) {
     const broken = shift.trouble.near(player);
     if (broken && !broken.busy) return broken.due ? { label: 'Repairman is coming', act() {} } : { label: `Call repairman, $${breakdowns.repairman.cost / 100}`, act: () => shift.trouble.call(broken) };
     if (Math.hypot(bike.x - player.x, bike.z - player.z) < 1.7 && Math.abs(bike.y - player.y) < 1) return { label: 'Ride the bike', act: () => { if (buzz.tipsy > 1.6) return screen.notify('You are too wobbly to ride. Walk it off, or have some tea.', 'bike'); player.mount(bike); riding(true); sound.motorOn(); } };
-    return best && { label: `Talk to ${best.name}`, act: () => { best.chat = (best.chat ?? -1) + 1; best.say(best.chat % 2 ? best.c.about : shift.greetings(best)[(best.chat / 2) % shift.greetings(best).length], 5); sound.tap(); } };
+    return (!best || best.c === characters.trevor) && trevor.choice(false) || best && { label: `Talk to ${best.name}`, act: () => { best.chat = (best.chat ?? -1) + 1; best.say(best.chat % 2 ? best.c.about : shift.greetings(best)[(best.chat / 2) % shift.greetings(best).length], 5); sound.tap(); } };
   };
   // ---- The secret bunker, its bar, and what the drinks do ----
-  const bunker = makeBunker({ scene, world, roads, layout: hideout, player, limits, notify: screen.notify, fade: on => $('fade').classList.toggle('on', on), clock, saved: saved?.bunker, input, $ });
+  const bunker = makeBunker({ scene, world, roads, layout: hideout, player, limits, notify: screen.notify, fade: on => $('fade').classList.toggle('on', on), clock, saved: saved?.bunker, input, $, picture: trevor });
   world.daylight.bunker(hideout.lamps, bunker.at);
   const buzz = makeBuzz({ scene, player, person: slade, world, shift, chips: $('buzz'), canvas: $('game'), notify: screen.notify, passOut: bunker.passOut });
   const atBar = on => { if (on) { mixer.show(); } else mixer.hide(); document.body.classList.toggle('working', on); };
@@ -134,7 +139,7 @@ async function start(hot) {
 
   // ---- Saving. The game saves itself now and then, but never in the middle of a haunting: that would let you skip it ----
   const state = () => ({
-    slot: saves.slot, when: Date.now(), playing: document.body.classList.contains('playing'), shift: shift.save(),
+    slot: saves.slot, when: Date.now(), playing: document.body.classList.contains('playing'), shift: shift.save(), trevor: trevor.save(),
     bunker: bunker.memory.keep(), totals: shift.totals, clock: clock.save(), pocket: haunt.pocket, bike: { x: bike.x, y: bike.y - bike.lift, z: bike.z, yaw: bike.yaw },
     at: { ...(bunker.inside || player.script ? { x: hideout.secret.x + 1.2, z: hideout.secret.z } : { x: player.x, z: player.z }), yaw: player.yaw, pitch: player.pitch, facing: player.facing, view: player.view },
   });
@@ -142,13 +147,13 @@ async function start(hot) {
   const save = () => {
     if (!document.body.classList.contains('playing')) return false;
     unsaved = 0;
-    if (haunt.on || stalker.on) { saves.patch({ bunker: bunker.memory.keep() }); return false; }
+    if (haunt.on || stalker.on) { saves.patch({ bunker: bunker.memory.keep() }); return false; }   // the rest stays as it was before the haunting
     return saves.write(state());
   };
   bunker.memory.save = save;
   addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
-  const menu = makeMenu({ $, saves, save, clock, below: () => bunker.inside, shift, sound, fetchBike: () => { if (bunker.inside) return screen.notify('The bike will wait up there.', 'bike'); if (bike.ridden) getOff(); bike.goHome(); screen.notify('Your bike is back beside the ice machines.', 'bike'); } });
+  const menu = makeMenu({ $, saves, save, trevor, clock, below: () => bunker.inside, shift, sound, fetchBike: () => { if (bunker.inside) return screen.notify('The bike will wait up there.', 'bike'); if (bike.ridden) getOff(); bike.goHome(); screen.notify('Your bike is back beside the ice machines.', 'bike'); } });
   haunt.changed();
   const act = () => { if (document.body.classList.contains('playing') && !menu.open) choice()?.act(); };
   $('act').addEventListener('click', act);
@@ -225,7 +230,7 @@ async function start(hot) {
     if (bunker.inside && bunker.den.pool.camera(camera, menu.open ? 0 : dt, bunker.at) && bunker.pooling) slade.group.visible = false;
     shift.eyes = register.open || player.view === 'first' ? camera.position : null;
     // The store stands still while you are in the bunker. Through the periscope you still see cars go by
-    if (playing && !bunker.inside) { shift.update(dt, player); coin.update(dt); watchRoads(dt); watchBike(); } else if (playing && bunker.scope) passing.update(dt, { ...bunker.scope }, world.daylight.night > 0.3);
+    if (playing && !bunker.inside) { shift.update(dt, player); coin.update(dt); watchRoads(dt); trevor.update(dt); watchBike(); } else if (playing && bunker.scope) passing.update(dt, { ...bunker.scope }, world.daylight.night > 0.3);
     if (!playing || !bike.ridden) sound.motor(null);
     // Indoors and away from the windows, shadows can wait
     if (world.daylight.set(clock.hour, player.z < -5 || world.shut || bunker.inside)) renderer.shadowMap.needsUpdate = true;
@@ -235,7 +240,7 @@ async function start(hot) {
     camera.updateMatrixWorld();
     register.update(p => screen.place(p));
     screen.button((playing ? choice() : null)?.label);
-    screen.bubbles(bunker.inside ? [] : haunt.ghost ? [...shift.visitors, haunt.ghost] : shift.visitors, player, register.sale?.v, here);
+    screen.bubbles(bunker.inside ? [] : [...shift.visitors, trevor.guest, ...(haunt.ghost ? [haunt.ghost] : [])], player, register.sale?.v, here);
     renderer.render(scene, camera);
     if (gap > 500) { frames = 0; since = now; return; }
     frames++;
@@ -249,8 +254,8 @@ async function start(hot) {
   });
 
   window.claude?.hot?.snapshot?.(() => saves.leaving ? {} : state());
-  const ahead = () => { if (shift.prepare()) setTimeout(ahead, 140); }; setTimeout(ahead, 400);
-  window.game = { scene, player, renderer, world, shift, register, camera, clock, sound, bike, slade, passing, bunker, buzz, mixer, menu, save, saves };
+  const ahead = () => { if (shift.prepare()) setTimeout(ahead, 140); else trevor.prepare(); }; setTimeout(ahead, 400);
+  window.game = { scene, player, renderer, world, shift, register, camera, clock, sound, bike, slade, passing, bunker, buzz, mixer, menu, save, saves, trevor };
 }
 
 const boot = data => start(data).catch(err => {

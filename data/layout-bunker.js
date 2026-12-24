@@ -30,7 +30,7 @@ export const bunkerLayout = {
   ],
   record: { x: -4.8, y: 0.985, z: 5.42 }, cat: { x: -7.35, z: 0.1 }, scope: { x: 7.9, z: 4.6 }, clock: { x: -8.25, z: 5.72 },
   table: { x: 4.6, z: 3.1, w: 2.5, d: 1.27, bed: 0.85 }, tank: { x: 0, y: 1.02, z0: 2.5, z1: 5.1 },
-  shelf: { x: -5.2, z: -5.8, w: 1.4 }, board: { x: -5.1, z: -9.1 },
+  shelf: { x: -5.2, z: -5.8, w: 1.4 }, board: { x: -5.1, z: -9.1 }, picture: { x: -7.18, y: 1.62, z: -8.35, w: 0.76, h: 0.57 },
 
   things: [
     // ---- Floors, walls and ceilings ----

@@ -7,6 +7,7 @@ import { bunkerProps, bookcase } from './props-bunker.js';
 import { makePool } from './pool.js';
 import { boardNotes } from '../data/drinks.js';
 import { records } from '../data/music-bunker.js';
+import { picture1974 } from './props-trevor.js';
 import { sound } from './sound.js';
 import { shared } from './daylight.js';
 
@@ -17,7 +18,7 @@ const glowing = (color, more) => new THREE.MeshBasicMaterial({ color, fog: false
 const goat = ['The goat says nothing. He is right.', 'The goat has seen your register count.', 'The goat approves of your hat.', 'You feel judged, but fairly.', 'The goat would like you to use a coaster.', 'You bow. It seemed like the thing to do.'];
 const stuck = ['It will not budge.', 'That is a lot of hay.', 'Nope. Your back says no.', 'Just hay. Probably.'];
 
-export function makeBunker({ scene, world, roads, layout, player, limits, notify, fade, clock, saved, input, $ }) {
+export function makeBunker({ scene, world, roads, layout, player, limits, notify, fade, clock, saved, input, $, picture }) {
   const { secret, ladder } = layout, outside = { ...limits };
   const memory = { moved: false, way: 1, found: [], wins: {}, level: 'normal', keep: () => ({ moved: memory.moved, way: memory.way, found: memory.found, wins: memory.wins, level: memory.level }), save() {} };   // save() is filled in by main.js
   try { const m = saved; if (m) { memory.moved = !!m.moved; memory.way = m.way === -1 ? -1 : 1; memory.found = m.found ?? []; memory.wins = m.wins ?? {}; memory.level = m.level ?? 'normal'; if ('you' in memory.wins || 'goat' in memory.wins) memory.wins = { normal: { you: memory.wins.you ?? 0, goat: memory.wins.goat ?? 0 } }; } } catch {}
@@ -75,13 +76,16 @@ export function makeBunker({ scene, world, roads, layout, player, limits, notify
     add(new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.056, 0.19, 18, 1, true), glowing('#e8f4f6', { transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide })), gx, gy + 0.095, gz);
     for (const l of layers) l.visible = false;
     const trophy = add(merged(b => { b.box(0, 0, 0, 0.2, 0.05, 0.14, '#3a2015', deco); b.tube(0, 0.05, 0, 0.09, 0.16, '#ffd34d', { solid: false, axis: 'x', sides: 14 }); }), 3.3, 1.105, -3.45);   // for finding every recipe
+    // The old picture in the room behind the bookcase
+    const P = layout.picture, frame = add(merged(b => { b.box(0, -P.h / 2 - 0.04, 0, P.w + 0.08, P.h + 0.08, 0.03, '#3a2015', deco); }), P.x, P.y, P.z), print = new THREE.Mesh(new THREE.PlaneGeometry(P.w, P.h), glowing('#c9c2b6')); frame.rotation.y = Math.PI / 2; print.position.z = 0.018; frame.add(print);
+    let printed = null; const develop = () => { const now = picture.pictureChanged(); if (now !== printed) { printed = now; print.material.map?.dispose(); print.material.map = picture1974(now); print.material.needsUpdate = true; } }; develop();
     // The pool table, and its lamp, which moves out of the way while you play
     const T = layout.table, pool = makePool({ group, table: T, player, input, memory, notify, $ });
     const shade = add(merged(b => { b.box(0, 2.0, 0, 1.7, 0.03, 0.34, '#2e6b4a', deco); for (const s of [-1, 1]) { b.box(0, 1.86, s * 0.17, 1.7, 0.16, 0.02, '#2e6b4a', deco); b.box(s * 0.85, 1.86, 0, 0.02, 0.16, 0.36, '#2e6b4a', deco); b.tube(s * 0.6, 2.03, 0, 0.008, 1.37, '#c79a3f', { solid: false, sides: 4 }); } b.box(0, 1.93, 0, 1.5, 0.05, 0.2, '#fff0c4', { solid: false, look: 'glow' }); }), T.x, 0, T.z);
 
     let time = 0, sink = 0, sinkTo = 0, happy = 0, crackle = 1, spinning = true, turn = 0;
     den = {
-      group, solids, pool, trophy, cat: { pet() { happy = 4; } },
+      group, solids, pool, trophy, develop, cat: { pet() { happy = 4; } },
       get open() { return sinkTo === 1; }, openShelf() { sinkTo = 1; }, spin(on) { spinning = on; },
       fill(list) { layers.forEach((l, i) => { l.visible = i < list.length; if (l.visible) l.material.color.set(list[i]); }); },
       update(dt) {
@@ -106,7 +110,7 @@ export function makeBunker({ scene, world, roads, layout, player, limits, notify
   const at = o => ({ x: FAR + o.x, z: o.z });
   const step = (t, before) => { if (Math.floor(t / 0.36) !== Math.floor(before / 0.36)) sound.rung(); };
   function move(inside) {
-    bunker.inside = inside; player.solids = inside ? den.solids : world.colliders; Object.assign(limits, inside ? { minX: FAR + layout.limits.minX, maxX: FAR + layout.limits.maxX, minZ: layout.limits.minZ, maxZ: layout.limits.maxZ } : outside);
+    if (inside) den.develop(); bunker.inside = inside; player.solids = inside ? den.solids : world.colliders; Object.assign(limits, inside ? { minX: FAR + layout.limits.minX, maxX: FAR + layout.limits.maxX, minZ: layout.limits.minZ, maxZ: layout.limits.maxZ } : outside);
     den.group.visible = inside; document.body.classList.toggle('below', inside); sound.below(inside, inside && playing !== null ? records[playing] : null);
   }
   function climbDown() {
@@ -176,6 +180,7 @@ export function makeBunker({ scene, world, roads, layout, player, limits, notify
       spot(layout.scope.x, layout.scope.z, 1.2, 'Use the periscope', () => { bunker.scope = { x: secret.scope[0], y: 0.86, z: secret.scope[1], going: { x: 0, z: 0 }, bike: null }; player.yaw = Math.PI; player.pitch = 0; document.body.classList.add('scoping'); sound.creak(0.5); });
       if (!den.open) spot(shelf.x, shelf.z + 0.7, 0.95, 'Pull the crooked book', () => { den.openShelf(); sound.rumble(); say('Something clicks. Of course there is a secret room in the secret bunker.', 'shelf'); });
       spot(board.x, board.z + 0.8, 1.3, 'Read the notes', () => { say(boardNotes[note++ % boardNotes.length], 'board'); sound.tap(); });
+      if (den.open) spot(layout.picture.x + 0.7, layout.picture.z, 1.15, 'Look at the picture', () => picture.lookAtPicture());
       spot(-6.6, 5.4, 1.0, 'Greet the goat', () => { say(pick(goat), 'goat'); sound.tap(); });
       spot(-8.5, -5, 1.15, 'Salute the armor', () => { sound.clink(); say(pick(['Clank. The night shift salutes you back.', 'It has worked here since 1923 and never called in sick.', 'He is holding a broom. That is dedication.']), 'armor'); });
       spot(-2.6, 5, 0.95, 'Have some tea', () => { sound.gulp(); bunker.tea?.(); });

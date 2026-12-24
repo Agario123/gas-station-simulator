@@ -5,8 +5,9 @@ import { Builder } from './builder.js';
 import { props as basics } from './props.js';
 import { drinkProps } from './props-drinks.js';
 import { walkinProps } from './props-walkin.js';
+import { trevorProps } from './props-trevor.js';
 
-const props = { ...basics, ...drinkProps, ...walkinProps };
+const props = { ...basics, ...drinkProps, ...walkinProps, ...trevorProps };
 
 const NEAR = 90;   // farther than this from the station, the inside of the store is not drawn
 

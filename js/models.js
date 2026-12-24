@@ -78,12 +78,13 @@ const special = {
     b.box(-0.3, 0.74, 1.66, 0.36, 0.5, 0.32, '#27323c', deco); b.box(-0.3, 1.24, 1.64, 0.26, 0.09, 0.4, '#d8702e', deco); b.tube(0.34, 0.74, 1.74, 0.14, 0.36, '#c4252b', { solid: false });
   },
   // A small upright hatchback with a tall roof
-  hatch(b, color) {
+  hatch(b, color, open) {
     const dark = '#1d1e22', seam = '#7b8185';
     hull(b, color, [[0.27, 0.27, -1.88, 1.8, 0.79], [0.42, 0.42, -1.97, 1.88, 0.85], [0.84, 0.94, -1.96, 1.88, 0.85], [0.97, 1.05, -1.8, 1.85, 0.79]]);
-    hull(b, '#27323c', [[0.97, 1.04, -1.2, 1.83, 0.75], [1.64, 1.62, -0.62, 1.72, 0.69]]);
+    if (open) { hull(b, '#27323c', [[0.97, 1.01, -1.2, 0.08, 0.75], [1.64, 1.63, -0.62, 0.08, 0.69]]); b.box(0, 1.02, 0.95, 1.46, 0.04, 1.72, '#3a3d42', deco); }   // the back is see-through, so you can see what he brought
+    else hull(b, '#27323c', [[0.97, 1.04, -1.2, 1.83, 0.75], [1.64, 1.62, -0.62, 1.72, 0.69]]);
     hull(b, color, [[1.62, 1.6, -0.7, 1.86, 0.705], [1.72, 1.68, -0.52, 1.8, 0.63]]);
-    bars(b, dark, [0.755, 0.99, -1.17], [0.695, 1.64, -0.65]); bars(b, dark, [0.755, 1.02, 0.1], [0.7, 1.63, 0.1]); bars(b, color, [0.755, 1.03, 1.22], [0.7, 1.62, 1.3], 0.24);
+    bars(b, dark, [0.755, 0.99, -1.17], [0.695, 1.64, -0.65]); bars(b, dark, [0.755, 1.02, 0.1], [0.7, 1.63, 0.1]); bars(b, color, [0.755, 1.03, open ? 0.62 : 1.22], [0.7, 1.62, open ? 0.62 : 1.3], open ? 0.1 : 0.24);
     bars(b, '#c4252b', [0.73, 1.0, 1.86], [0.68, 1.58, 1.75], 0.11);
     for (const z of [-0.95, 0.1, 1.02]) both(b, 0.845, 0.4, z, 0.02, 0.52, 0.014, seam);
     for (const z of [-0.07, 0.84]) both(b, 0.85, 0.85, z, 0.03, 0.035, 0.17, seam);
@@ -130,7 +131,7 @@ export function makeCar([type, color, extra]) {
   const glass = '#27323c', dark = '#1d1e22';
   const car = merged(b => {
     if (extra === 'pizza') b.box(0, 1.36, 0.2, 0.3, 0.06, 0.9, '#c4252b', deco);
-    if (special[type]) { special[type](b, color); return; }
+    if (special[type]) { special[type](b, color, extra === 'open'); return; }
     b.box(0, 0.32, 0, 1.7, 0.5, 4.3, color, deco); b.box(0, 0.24, 0, 1.6, 0.12, 4.1, dark, deco);
     if (type === 'pickup') {
       b.box(0, 0.82, -0.35, 1.56, 0.66, 1.5, glass, deco); b.box(0, 1.44, -0.35, 1.58, 0.07, 1.42, color, deco);
@@ -151,6 +152,10 @@ export function makeCar([type, color, extra]) {
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 4.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
   shadow.position.y = 0.03; car.add(shadow);
   if (extra === 'pizza') car.add(pizzaSign());
+  if (extra === 'open') {
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.6, 1.66).translate(0, 1.33, 0.93), new THREE.MeshLambertMaterial({ color: '#a9bcc8', transparent: true, opacity: 0.2, depthWrite: false }));
+    car.userData.back = new THREE.Group(); car.userData.back.position.set(0, 1.06, 1.22); car.add(car.userData.back, pane);
+  }
   car.userData.lamps = new THREE.Mesh(lampsFor[type] ?? lampShape, lampLook); car.userData.lamps.visible = false; car.add(car.userData.lamps);
   return car;
 }

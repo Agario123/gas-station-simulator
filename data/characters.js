@@ -23,7 +23,7 @@ export const characters = {
     regular: true,   // never needs an ID check, and sometimes asks for a discount
     deal: { ask: ["Yei Yei! For your best customer, a small discount, yes?", "Manishma! I bring you luck. You bring me discount?"], yes: "Yei Yei! Now this is a store!" },
     likes: ['starla', 'energy'], always: 'starla', car: ['midsize', '#f1f2f0', 'pizza'], pays: 1, visits: [0.5, 20.3], pose: 'hip',   // only between 8 PM and 4 AM
-    hello: ["Manishma!", "Yei Yei!", "Manishma! I bet you five dollars it rains.", "Yei Yei! Only one pizza got lost today.", "Manishma! You work too much. Me, I work also too much.",
+    hello: ["Manishma!", "Yei Yei!", "Trevor? Ten years I know him. He has not aged one day. He says it is cardio.", "Manishma! I bet you five dollars it rains.", "Yei Yei! Only one pizza got lost today.", "Manishma! You work too much. Me, I work also too much.",
       "Yei Yei! At night, my friend, you keep the lights on.", { about: 'starla', say: "Manishma! The Starla is not for driving. Is for after." }],
     // Said when something is coming later that night
     omen: {   // what he says when something is coming tonight
@@ -51,7 +51,7 @@ export const characters = {
     regular: true,   // never needs an ID check, and sometimes asks for a discount
     deal: { ask: ["Any chance of the regular's discount?", "I'm in here twice a day. That's gotta be worth something off."], yes: "Appreciate that. You're alright." },
     likes: ['rockies', 'jerky', 'coffee'], always: 'rockies', car: ['crewcab', '#f1f2f0'], pays: 0.6, visits: [12, 17], friend: 'Danny',
-    hello: ["Hey man. Boat's running. Mostly.", "If it rattles, I can fix it.", "Propane's no problem. Just holler.", { about: 'rockies', say: "Banquet dinner. In a can." }],
+    hello: ["Hey man. Boat's running. Mostly.", "I looked at Trevor's car once. No engine in it. Ran great.", "If it rattles, I can fix it.", "Propane's no problem. Just holler.", { about: 'rockies', say: "Banquet dinner. In a can." }],
     together: "Danny's paying. He just doesn't know it yet.",
     thanks: "Alright. Holler if something breaks.",
     // QUICK FIX. While something is broken you can ask him to fix it, one thing per visit. His 'always' drink is on the house for it
@@ -72,7 +72,7 @@ export const characters = {
     regular: true,   // never needs an ID check, and sometimes asks for a discount
     deal: { ask: ["Dude, is it discount day? It feels like discount day.", "Got a regular's discount, man? I'm super regular."], yes: "No way! You're a legend, dude!" },
     likes: ['rockies', 'chips', 'pretzels', 'hotdog'], always: 'rockies', car: ['offroad', '#3f6f3c'], pays: 0.8, visits: [12.1, 18.6], friend: 'Eric',
-    hello: ["Dude! Guess what I found in my pocket.", "Hey hey! Best store in the county.", "I fixed a thing today. Not sure what it was.", { about: 'rockies', say: "It's the good stuff, man. Yellow box." }],
+    hello: ["Dude! Guess what I found in my pocket.", "Found Trevor's watch in my pocket once. He was still wearing it.", "Hey hey! Best store in the county.", "I fixed a thing today. Not sure what it was.", { about: 'rockies', say: "It's the good stuff, man. Yellow box." }],
     together: "Eric says I'm paying. I said flip for it.",
     thanks: "You're the man! Later!",
     // ODDS AND ENDS. Once per visit he hands over something from his pockets. {item} is what it is, {back} what he takes back
@@ -87,8 +87,8 @@ export const characters = {
     name: 'Trevor', age: 40, about: 'Always out and about. Knows what time it is without being asked.',
     regular: true,   // never needs an ID check, and sometimes asks for a discount
     deal: { ask: ["Hey, any discount for a regular today?", "You guys do a regular's discount?"], yes: "Oh, nice. Thanks, man." },
-    likes: ['cola', 'jerky', 'chips', 'hotdog'], always: 'cola', car: ['hatch', '#b7bdc1'], pays: 0.5, visits: [14, 19],
-    hello: ["Hey, how's it going?", "Busy today?", "Just passing through.", { about: 'night', say: "Quiet night. I like it." }],
+    likes: ['cola', 'jerky', 'chips', 'hotdog'], always: 'cola', car: ['hatch', '#b7bdc1', 'open'], pays: 0.5, visits: [14, 19],
+    hello: ["Hey, how's it going?", "Busy today?", "Just passing through.", { about: 'night', say: "Quiet night. I like it." }, "If you ever have a minute, I've got a little errand."],
     thanks: "Appreciate it. Take it easy!",
     look: { skin: '#e8b096', hair: '#8a6a48', beardColor: '#a9804f', brow: '#9a7650', hairStyle: 'swept', beard: 'scruff', shirt: '#a3a39d', trim: '#83837d', top: 'tee', heather: true, pocket: true, loose: 0.012,
       pants: '#a8977a', legs: 'cargo', baggy: 0.016, shoes: '#3a3632', watch: true, mouth: 'flat', lids: 0.32, foreheadLines: true, nose: 1.15, ears: 1.15, neck: 1.35, blush: '#d0604a',

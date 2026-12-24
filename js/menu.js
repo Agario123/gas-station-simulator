@@ -3,13 +3,22 @@ import { makeClock } from './clock.js';
 
 const MODES = ['all', 'effects', 'off'];
 
-export function makeMenu({ $, saves, save, clock, shift, sound, fetchBike, below }) {
+export function makeMenu({ $, saves, save, trevor, clock, shift, sound, fetchBike, below }) {
   const box = $('menu'), choices = [...box.querySelectorAll('[data-sound]')];
   const keep = { get: () => { try { return localStorage.getItem('sound'); } catch { return null; } }, set: v => { try { localStorage.setItem('sound', v); } catch {} } };
   const show = () => { for (const b of choices) b.setAttribute('aria-pressed', b.dataset.sound === sound.mode); $('now').textContent = clock.text(); };
   const tabs = [...box.querySelectorAll('[role=tab]')], playing = () => document.body.classList.contains('playing');
-  const tab = name => { for (const t of tabs) { t.setAttribute('aria-selected', t.dataset.tab === name); $(t.dataset.tab).hidden = t.dataset.tab !== name; } if (name === 'saves') list(); };
+  const tab = name => { for (const t of tabs) { t.setAttribute('aria-selected', t.dataset.tab === name); $(t.dataset.tab).hidden = t.dataset.tab !== name; } if (name === 'saves') list(); if (name === 'book') notebook(); };
   const about = d => d?.clock ? `${makeClock(d.clock).text()} · Sales $${((d.totals?.sales ?? 0) / 100).toFixed(2)}` : d ? 'New game, not started yet' : 'Empty';
+
+  // ---- The notebook: what you know about Trevor. The words come from data/trevor.js ----
+  function notebook() {
+    const { state, clues, errands, backseat, errand } = trevor, known = clues.filter(c => state.clues.includes(c.key)).length;
+    $('book').innerHTML = `<div class="counts"><p><b>${Math.min(state.done, errands.length)} of ${errands.length}</b><span>errands for Trevor</span></p><p><b>${state.seen.length} of ${backseat.length}</b><span>things in his back seat</span></p><p><b>${known} of ${clues.length}</b><span>clues</span></p></div>`
+      + (errand ? `<p class="hint"><b>Right now:</b> ${errand.item} for ${errand.place}.</p>` : '') + '<h3>Who is Trevor?</h3><ul class="recipes">'
+      + clues.map(c => state.clues.includes(c.key) ? `<li><b>${c.title}</b><span>${c.text}</span></li>` : `<li class="none"><b>???</b><span>${c.hint}</span></li>`).join('') + '</ul>'
+      + (state.seen.length ? `<h3>Seen in the back seat</h3><p class="hint">${backseat.filter(b => state.seen.includes(b.key)).map(b => b.name).join(', ')}</p>` : '');
+  }
 
   // ---- The save files ----
   let asking = 0, words = '';   // asking: the save file that is about to be erased
