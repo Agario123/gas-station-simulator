@@ -33,6 +33,8 @@ export const stationLayout = {
   },
   // What can break besides the pumps. spot: where you stand to fix it. places: what customers cannot buy meanwhile
   // x, y, z, size: the glass that goes dark. side 1 faces the highway, -1 faces the back
+  // The BE BACK SOON! signs: over the OPEN light in the window, and a stand by the front door
+  closed: { window: [1.7, 1.95, -0.13], stand: [9.1, 0.14, 0.75] },
   // The hot dog roller. stand: you. dogs: the middle of the back row. eye and look: the view while you make one
   roller: { stand: [8.32, -6.05], dogs: [8.31, 1.45, -7.075], eye: [8.32, 1.98, -6.42], look: [8.32, 1.42, -6.97] },
   // Filling propane at the cage. stand: you. wait: the customer and which way they look. drop: where they stand to set it down. tank: where it is filled. hose: where the hose starts

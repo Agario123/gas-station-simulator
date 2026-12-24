@@ -229,7 +229,7 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
   }
 
   const shift = {
-    greetings, eyes: null, trouble, haunt, stalker,
+    greetings, eyes: null, closed: false, trouble, haunt, stalker,
     // Odds and Ends: once per visit, Danny hands over something from his pockets
     canOdds: v => !!v?.c.odds && !v.gone && !v.gave && (!v.sale || v.sale.step === 'scan'),
     // Two things instead of one while his friend Eric is around too
@@ -264,12 +264,13 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
     front: () => line[0]?.ready ? line[0] : null,
     update(dt, player) {
       shift.time += dt; shift.player = player;
-      clock.tick(dt); trouble.update(dt, count >= 3); haunt.update(dt, player, visitors, !!shift.serving); stalker.strong = clock.day * 24 + clock.hour - ericCame < 24; stalker.update(dt, player);
+      clock.tick(dt); trouble.update(dt, count >= 3 && !shift.closed); haunt.update(dt, player, visitors, !!shift.serving); stalker.strong = clock.day * 24 + clock.hour - ericCame < 24; stalker.update(dt, player);
       const [, soon, late] = busyAt(clock.hour);
       const away = shift.away = !!shift.near && (player.x < shift.near.x0 || player.x > shift.near.x1 || player.z < shift.near.z0 || player.z > shift.near.z1);
-      if (dueFriend()) next = Math.min(next, 5);   // friends come on time
+      if (!shift.closed && dueFriend()) next = Math.min(next, 5);   // friends come on time
       next = Math.min(next, late) - dt;   // when it gets busy, the next customer comes sooner too
       if (away || stalker.on) next = Math.max(next, 2);   // nobody new comes while you are out riding
+      if (shift.closed) next = Math.max(next, 4);   // closed: nobody new pulls in, and nothing new breaks
       if (next <= 0) next = arrive() ? (count < 4 ? 30 : between(soon, late)) : 1.5;
       const walkers = visitors.filter(v => !v.gone);
       for (const c of [...traffic.cars]) c.update(dt, player, walkers);

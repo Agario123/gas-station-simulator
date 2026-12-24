@@ -22,6 +22,7 @@ import { makeScreen } from './screen.js';
 import { sound } from './sound.js';
 import { makeClock } from './clock.js';
 import { makePropane } from './propane.js';
+import { makeClosed } from './closed.js';
 import { makeHealth } from './health.js';
 import { makeRoller } from './hotdog.js';
 import { makeItem } from './models.js';
@@ -63,7 +64,7 @@ async function start(hot) {
   const shift = makeShift({ scene, world, layout, customers, friends, products, breakdowns, clock, notify: screen.notify });
   Object.assign(shift.totals, saved?.totals); if (saved?.shift) shift.load(saved.shift);
   if (shift.totals.served > 2) shift.skipLessons();
-  shift.changed = () => screen.till(shift.totals, shift.trouble.text());
+  shift.changed = () => screen.till(shift.totals, shift.trouble.text(), shift.closed);
   const { haunt, stalker } = shift;
   // ---- Your health, and the hot dog in your pocket ----
   let chewing = 0;
@@ -79,6 +80,8 @@ async function start(hot) {
   const step = on => { if (on) register.show(); else register.hide(); document.body.classList.toggle('working', on); };
   const eye = new THREE.PerspectiveCamera(), here = new THREE.Vector3(); let lean = 0;   // lean: 0 walking, 1 at the register
   eye.position.set(...desk.eye); eye.lookAt(...desk.look);
+
+  const closed = makeClosed({ scene, place: layout.closed, shift, notify: screen.notify, saved: saved?.closed }); shift.changed();
 
   // ---- The propane cage ----
   const atCage = on => { document.body.classList.toggle('working', on); };
@@ -176,7 +179,7 @@ async function start(hot) {
 
   // ---- Saving. The game saves itself now and then, but never in the middle of a haunting: that would let you skip it ----
   const state = () => ({
-    slot: saves.slot, when: Date.now(), playing: document.body.classList.contains('playing'), shift: shift.save(), trevor: trevor.save(), me: slade.choices, health: health.save(),
+    slot: saves.slot, when: Date.now(), playing: document.body.classList.contains('playing'), shift: shift.save(), trevor: trevor.save(), me: slade.choices, health: health.save(), closed: shift.closed,
     bunker: bunker.memory.keep(), totals: shift.totals, clock: clock.save(), pocket: haunt.pocket, bike: { x: bike.x, y: bike.y - bike.lift, z: bike.z, yaw: bike.yaw },
     at: { ...(bunker.inside || player.script ? { x: hideout.secret.x + 1.2, z: hideout.secret.z } : { x: player.x, z: player.z }), yaw: player.yaw, pitch: player.pitch, facing: player.facing, view: player.view },
   });
@@ -193,7 +196,7 @@ async function start(hot) {
   // ---- Your character: the first time you play, in the bathroom mirror, or from the menu ----
   const maker = makeMaker({ $, renderer, self: slade, done: me => { if (document.body.classList.contains('playing')) save(); else saves.patch({ me }); } });
 
-  const menu = makeMenu({ $, saves, save, trevor, maker, clock, below: () => bunker.inside, shift, sound, fetchBike: () => { if (bunker.inside) return screen.notify('The bike will wait up there.', 'bike'); if (bike.ridden) getOff(); bike.goHome(); screen.notify('Your bike is back beside the ice machines.', 'bike'); } });
+  const menu = makeMenu({ $, closed, saves, save, trevor, maker, clock, below: () => bunker.inside, shift, sound, fetchBike: () => { if (bunker.inside) return screen.notify('The bike will wait up there.', 'bike'); if (bike.ridden) getOff(); bike.goHome(); screen.notify('Your bike is back beside the ice machines.', 'bike'); } });
   haunt.changed();
   $('ouch').addEventListener('click', () => { menu.toggle(false); health.hurt(40, 'Just testing.', { alone: true, least: 1 }); });
   const act = () => { if (document.body.classList.contains('playing') && !menu.open) choice()?.act(); };
@@ -298,7 +301,7 @@ async function start(hot) {
 
   window.claude?.hot?.snapshot?.(() => saves.leaving ? {} : state());
   const ahead = () => { if (shift.prepare()) setTimeout(ahead, 140); else trevor.prepare(); }; setTimeout(ahead, 400);
-  window.game = { scene, player, renderer, world, shift, register, camera, clock, sound, bike, slade, passing, bunker, buzz, mixer, menu, save, saves, trevor, maker, filler, health, grill };
+  window.game = { scene, player, renderer, world, shift, register, camera, clock, sound, bike, slade, passing, bunker, buzz, mixer, menu, save, saves, trevor, maker, filler, health, grill, closed };
 }
 
 const boot = data => start(data).catch(err => {

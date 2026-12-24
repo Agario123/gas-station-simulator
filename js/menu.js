@@ -4,10 +4,10 @@ import { cleanName } from './maker.js';
 
 const MODES = ['all', 'effects', 'off'];
 
-export function makeMenu({ $, saves, save, trevor, maker, clock, shift, sound, fetchBike, below }) {
+export function makeMenu({ $, closed, saves, save, trevor, maker, clock, shift, sound, fetchBike, below }) {
   const box = $('menu'), choices = [...box.querySelectorAll('[data-sound]')];
   const keep = { get: () => { try { return localStorage.getItem('sound'); } catch { return null; } }, set: v => { try { localStorage.setItem('sound', v); } catch {} } };
-  const show = () => { for (const b of choices) b.setAttribute('aria-pressed', b.dataset.sound === sound.mode); $('now').textContent = clock.text(); };
+  const show = () => { for (const b of choices) b.setAttribute('aria-pressed', b.dataset.sound === sound.mode); $('now').textContent = clock.text(); const n = closed.left(); $('closed').textContent = closed.on ? 'Open up' : 'Be back soon!'; $('closed').setAttribute('aria-pressed', closed.on); $('closed-note').textContent = !closed.on ? 'Stop new customers, so you can look around' : n ? `Closed. ${n} still here, finishing up` : 'Closed. Nobody new will come'; };
   const tabs = [...box.querySelectorAll('[role=tab]')], playing = () => document.body.classList.contains('playing');
   const tab = name => { for (const t of tabs) { t.setAttribute('aria-selected', t.dataset.tab === name); $(t.dataset.tab).hidden = t.dataset.tab !== name; } if (name === 'saves') list(); if (name === 'book') notebook(); };
   const about = d => d?.clock ? `${makeClock(d.clock).text()} · Sales $${((d.totals?.sales ?? 0) / 100).toFixed(2)}` : d ? 'New game, not started yet' : 'Empty';
@@ -48,7 +48,7 @@ export function makeMenu({ $, saves, save, trevor, maker, clock, shift, sound, f
   const menu = {
     about,
     get open() { return !box.hidden; },
-    toggle(on = box.hidden) { const busy = shift.haunt.on || shift.stalker.on || below(); $('haunt').disabled = $('stalk').disabled = busy || !playing(); $('hour').disabled = $('fetch').disabled = !playing(); if (on) { save(); asking = 0; words = ''; tab('settings'); box.querySelector('h2').textContent = playing() ? 'Paused' : 'Menu'; $('resume').textContent = playing() ? 'Resume' : 'Close'; } box.hidden = !on; document.body.classList.toggle('paused', on); show(); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); sound.tap(); },
+    toggle(on = box.hidden) { const busy = shift.haunt.on || shift.stalker.on || below(); $('haunt').disabled = $('stalk').disabled = busy || !playing(); $('hour').disabled = $('fetch').disabled = $('closed').disabled = !playing(); if (on) { save(); asking = 0; words = ''; tab('settings'); box.querySelector('h2').textContent = playing() ? 'Paused' : 'Menu'; $('resume').textContent = playing() ? 'Resume' : 'Close'; } box.hidden = !on; document.body.classList.toggle('paused', on); show(); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); sound.tap(); },
   };
   if (MODES.includes(keep.get())) sound.setMode(keep.get());
   $('pause').addEventListener('click', () => menu.toggle(true));
@@ -56,6 +56,7 @@ export function makeMenu({ $, saves, save, trevor, maker, clock, shift, sound, f
   for (const b of choices) b.addEventListener('click', () => { sound.setMode(b.dataset.sound); keep.set(sound.mode); show(); sound.tap(); });
   // Skipping ahead also ends the three practice customers, so the regulars can show up right away
   $('hour').addEventListener('click', () => { clock.skipHour(); shift.skipLessons(); show(); sound.tap(); });
+  $('closed').addEventListener('click', () => { closed.flip(); show(); sound.chime(); });
   $('mirror').addEventListener('click', () => { menu.toggle(false); maker.show(); });
   $('fetch').addEventListener('click', () => { fetchBike(); menu.toggle(false); sound.tap(); });
   // For trying out the night without waiting for the 50/50 chance
