@@ -49,8 +49,8 @@ export const roadLayout = {
 
     // ---- Along the highway ----
     { kind: 'roadsign', x: 122, z: 19.4, turn: 1, style: 'limit', text: '50' }, { kind: 'roadsign', x: -110, z: 58.6, turn: 3, style: 'limit', text: '50' },
-    { kind: 'billboard', x: 100, z: 14.5, turn: 1, text: ['RACEWAY', 'GAS  ·  ICE  ·  BEER & WINE'] },
-    { kind: 'billboard', x: -112, z: 63, turn: 3, text: ['CRABS TO GO', 'TURN AROUND, YOU MISSED IT!'] },
+    { kind: 'billboard', x: 100, z: 14.5, turn: 1, text: ['RACEAWAY', 'GAS  ·  ICE  ·  BEER & WINE'] },
+    { kind: 'billboard', x: -112, z: 63, turn: 3, text: ['CRABS TO STAY', 'TURN AROUND, YOU MISSED IT!'] },
     ...[122, 178, 234, 290, -102, -158, -214, -270].map(x => ({ kind: 'pole', x, z: 12.8, h: 10 })),
     ...[66, 122, 178, 234, -102, -158, -214, -270].map(x => ({ kind: 'wires', from: x, to: x + 56, z: 12.8, y: 8.6 })),
 

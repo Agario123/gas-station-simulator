@@ -3,15 +3,15 @@ import { walkinStock } from './walkin-stock.js';
 // The store is about 25% bigger than real life so it feels roomy to walk around in.
 //
 // Everything is in meters. The highway is at the front.
-//   x = left/right (Crabs to Go is on the minus side, the ice boxes on the plus side)
+//   x = left/right (Crabs to Stay is on the minus side, the ice boxes on the plus side)
 //   z = front/back (the store front is z 0, the highway is plus, the back road is minus)
-// 'turn' rotates a thing: 0 faces the highway, 1 faces the ice boxes, 2 the back road, 3 Crabs to Go.
+// 'turn' rotates a thing: 0 faces the highway, 1 faces the ice boxes, 2 the back road, 3 Crabs to Stay.
 // Walls and coolers run between two points: from [x, z] to [x, z].
 // To move something, change its numbers. To remove it, delete its line.
 
 const names = {
-  station: 'RACEWAY',      // on the canopies and the door mat
-  neighbor: 'CRABS TO GO',
+  station: 'RACEAWAY',      // on the canopies and the door mat
+  neighbor: 'CRABS TO STAY',
 };
 const canopyA = -1.3, canopyB = 20, pumpRow = 7.9;
 
@@ -298,7 +298,7 @@ export const stationLayout = {
     { kind: 'pole', x: 7, z: -13.9, h: 8 },
     { kind: 'propanetank', x: -23, z: -11.2 },   // a guess from the map view
 
-    // ---- Crabs to Go: outside only for now ----
+    // ---- Crabs to Stay: outside only for now ----
     { kind: 'barn', x: -39.5, z: -5, w: 13, d: 9, name: names.neighbor },
 
     // ---- Trees across the back road ----

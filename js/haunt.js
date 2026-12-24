@@ -73,6 +73,7 @@ export function makeHaunt({ scene, world, layout, creature, items, max, clock, n
   function end() { story = null; calm = 0; ghost.leaving = false; ghost.until = 0; ghost.person.group.visible = false; prints.visible = false; world.daylight.cold(1); sound.musicSpeed(1); }
 
   const haunt = {
+    save: () => [...nights].filter(([day]) => day >= clock.day), load(list) { for (const [day, plan] of list) nights.set(day, plan); },
     pocket, glass, changed() {}, get on() { return !!story; }, get ghost() { return ghost; },
     prepare() { if (!ghost) makeGhost(); },
     // Is something coming tonight? Sergey knows

@@ -19,8 +19,8 @@ const stuck = ['It will not budge.', 'That is a lot of hay.', 'Nope. Your back s
 
 export function makeBunker({ scene, world, roads, layout, player, limits, notify, fade, clock, saved, input, $ }) {
   const { secret, ladder } = layout, outside = { ...limits };
-  const memory = { moved: false, way: 1, found: [], wins: {}, level: 'normal', keep: () => ({ moved: memory.moved, way: memory.way, found: memory.found, wins: memory.wins, level: memory.level }), save() { try { localStorage.setItem('bunker', JSON.stringify(memory.keep())); } catch {} } };
-  try { const m = saved ?? JSON.parse(localStorage.getItem('bunker')); if (m) { memory.moved = !!m.moved; memory.way = m.way === -1 ? -1 : 1; memory.found = m.found ?? []; memory.wins = m.wins ?? {}; memory.level = m.level ?? 'normal'; if ('you' in memory.wins || 'goat' in memory.wins) memory.wins = { normal: { you: memory.wins.you ?? 0, goat: memory.wins.goat ?? 0 } }; } } catch {}
+  const memory = { moved: false, way: 1, found: [], wins: {}, level: 'normal', keep: () => ({ moved: memory.moved, way: memory.way, found: memory.found, wins: memory.wins, level: memory.level }), save() {} };   // save() is filled in by main.js
+  try { const m = saved; if (m) { memory.moved = !!m.moved; memory.way = m.way === -1 ? -1 : 1; memory.found = m.found ?? []; memory.wins = m.wins ?? {}; memory.level = m.level ?? 'normal'; if ('you' in memory.wins || 'goat' in memory.wins) memory.wins = { normal: { you: memory.wins.you ?? 0, goat: memory.wins.goat ?? 0 } }; } } catch {}
 
   // ---- Up in the field ----
   const bale = new THREE.Group(), hay = merged(b => { b.loose = true; props.haybale(b, {}); }), solid = box(secret.x, secret.z, 1.3, 1.3, 1.45);

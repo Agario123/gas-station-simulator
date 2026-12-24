@@ -9,6 +9,7 @@ import { makeRoads } from './roads.js';
 import { makeBike } from './bike.js';
 import { makeCoin } from './coin.js';
 import { makeMenu } from './menu.js';
+import { makeSaves } from './saves.js';
 import { breakdowns } from '../data/breakdowns.js';
 import { buildWorld } from './world.js';
 import { makePerson } from './person.js';
@@ -25,7 +26,8 @@ import { pocketItems } from '../data/pocket-items.js';
 
 const $ = id => document.getElementById(id);
 
-async function start(saved) {
+async function start(hot) {
+  const saves = makeSaves(hot), saved = saves.data;
   // Signs are painted with this font, so give it a moment to arrive
   await Promise.race([document.fonts.load('800 40px Overpass').catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
 
@@ -54,7 +56,7 @@ async function start(saved) {
   const screen = makeScreen({ $, camera });
   const clock = makeClock(saved?.clock);
   const shift = makeShift({ scene, world, layout, customers, friends, products, breakdowns, clock, notify: screen.notify });
-  Object.assign(shift.totals, saved?.totals);
+  Object.assign(shift.totals, saved?.totals); if (saved?.shift) shift.load(saved.shift);
   if (shift.totals.served > 2) shift.skipLessons();
   shift.changed = () => screen.till(shift.totals, shift.trouble.text());
   const { haunt, stalker } = shift; haunt.pocket.push(...(saved?.pocket ?? []).filter(k => pocketItems[k])); haunt.changed = () => { shift.changed(); screen.pocket(haunt.pocket, pocketItems, k => { if (!menu.open) (stalker.on ? stalker : haunt).use(k); }); };
@@ -130,11 +132,27 @@ async function start(saved) {
   bunker.tea = () => { buzz.sober(1.5); screen.notify('Hot tea and a biscuit. You feel a little more sensible.', 'tea'); };
   const barEye = new THREE.PerspectiveCamera(); barEye.position.set(hideout.bar.eye[0] + bunker.at, hideout.bar.eye[1], hideout.bar.eye[2]); barEye.lookAt(hideout.bar.look[0] + bunker.at, hideout.bar.look[1], hideout.bar.look[2]);
 
-  const menu = makeMenu({ $, clock, below: () => bunker.inside, shift, sound, fetchBike: () => { if (bunker.inside) return screen.notify('The bike will wait up there.', 'bike'); if (bike.ridden) getOff(); bike.goHome(); screen.notify('Your bike is back beside the ice machines.', 'bike'); } });
+  // ---- Saving. The game saves itself now and then, but never in the middle of a haunting: that would let you skip it ----
+  const state = () => ({
+    slot: saves.slot, when: Date.now(), playing: document.body.classList.contains('playing'), shift: shift.save(),
+    bunker: bunker.memory.keep(), totals: shift.totals, clock: clock.save(), pocket: haunt.pocket, bike: { x: bike.x, y: bike.y - bike.lift, z: bike.z, yaw: bike.yaw },
+    at: { ...(bunker.inside || player.script ? { x: hideout.secret.x + 1.2, z: hideout.secret.z } : { x: player.x, z: player.z }), yaw: player.yaw, pitch: player.pitch, facing: player.facing, view: player.view },
+  });
+  let unsaved = 0;
+  const save = () => {
+    if (!document.body.classList.contains('playing')) return false;
+    unsaved = 0;
+    if (haunt.on || stalker.on) { saves.patch({ bunker: bunker.memory.keep() }); return false; }
+    return saves.write(state());
+  };
+  bunker.memory.save = save;
+  addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+  const menu = makeMenu({ $, saves, save, clock, below: () => bunker.inside, shift, sound, fetchBike: () => { if (bunker.inside) return screen.notify('The bike will wait up there.', 'bike'); if (bike.ridden) getOff(); bike.goHome(); screen.notify('Your bike is back beside the ice machines.', 'bike'); } });
   haunt.changed();
   const act = () => { if (document.body.classList.contains('playing') && !menu.open) choice()?.act(); };
   $('act').addEventListener('click', act);
-  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyE') act(); if (e.code === 'Escape' && bunker.pooling && !menu.open) bunker.den.pool.close(); else if (e.code === 'Escape' && mixer.open && !menu.open) atBar(false); else if (e.code === 'Escape' && register.open && !menu.open) step(false); else if ((e.code === 'Escape' || e.code === 'KeyP') && document.body.classList.contains('playing')) menu.toggle(); });
+  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyE') act(); if (e.code === 'Escape' && bunker.pooling && !menu.open) bunker.den.pool.close(); else if (e.code === 'Escape' && mixer.open && !menu.open) atBar(false); else if (e.code === 'Escape' && register.open && !menu.open) step(false); else if ((e.code === 'Escape' || e.code === 'KeyP') && (menu.open || document.body.classList.contains('playing'))) menu.toggle(); });
   $('clock').addEventListener('click', () => { clock.switchLength(); screen.notify(`A full day now takes ${clock.length} minutes.`, 'clock'); sound.tap(); });
   $('game').addEventListener('pointerdown', e => register.tapAt(e.clientX, e.clientY, screen.place));
 
@@ -162,8 +180,9 @@ async function start(saved) {
     $('full').addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : full());
   }
   const play = () => { document.body.classList.add('playing'); $('play').blur(); };
-  $('play').disabled = false; $('play').textContent = 'Start shift';
-  $('play').addEventListener('click', play);
+  $('play').disabled = $('files').disabled = false; $('play').textContent = saved?.clock ? 'Continue' : 'Start shift';
+  $('slot').textContent = `Save ${saves.slot}: ${menu.about(saved)}`;
+  $('play').addEventListener('click', () => { play(); saves.start(); save(); });
   if (saved?.playing) play();
   const peeking = { sprint: false, held: false, away: true, takeJump: () => (input.takeJump(), false), direction: () => ({ x: 0, y: 0 }), takeLook: () => input.takeLook() };
   const still = { sprint: false, held: false, away: true, takeJump: () => (input.takeJump(), false), direction: () => ({ x: 0, y: 0 }), takeLook: () => (input.takeLook(), { x: 0, y: 0 }) };
@@ -185,7 +204,7 @@ async function start(saved) {
     const gap = now - last; last = now;
     const dt = Math.min(0.05, gap / 1000);
     const playing = document.body.classList.contains('playing') && !menu.open;
-    if (playing) input.rest(dt);
+    if (playing) { input.rest(dt); if ((unsaved += dt) > 20) save(); }
     if (!menu.open) { bunker.update(dt); if (playing) buzz.update(dt); }
     player.update(menu.open ? 0 : dt, (bunker.scope || stalker.hiding) && playing ? peeking : playing && !register.open && !mixer.open && !bunker.pooling && !stalker.held ? input : still, camera);
     if (bunker.scope) { bunker.peek(camera); if (playing) stalker.scope(dt, bunker.scope, hideout.secret); }
@@ -229,13 +248,9 @@ async function start(saved) {
     }
   });
 
-  window.claude?.hot?.snapshot?.(() => ({
-    playing: document.body.classList.contains('playing'),
-    bunker: bunker.memory.keep(), totals: shift.totals, clock: clock.save(), pocket: haunt.pocket, bike: { x: bike.x, y: bike.y - bike.lift, z: bike.z, yaw: bike.yaw },
-    at: { ...(bunker.inside || player.script ? { x: hideout.secret.x + 1.2, z: hideout.secret.z } : { x: player.x, z: player.z }), yaw: player.yaw, pitch: player.pitch, facing: player.facing, view: player.view },
-  }));
+  window.claude?.hot?.snapshot?.(() => saves.leaving ? {} : state());
   const ahead = () => { if (shift.prepare()) setTimeout(ahead, 140); }; setTimeout(ahead, 400);
-  window.game = { scene, player, renderer, world, shift, register, camera, clock, sound, bike, slade, passing, bunker, buzz, mixer };
+  window.game = { scene, player, renderer, world, shift, register, camera, clock, sound, bike, slade, passing, bunker, buzz, mixer, menu, save, saves };
 }
 
 const boot = data => start(data).catch(err => {

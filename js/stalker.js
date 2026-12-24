@@ -161,6 +161,7 @@ export function makeStalker({ scene, world, layout, creature, clock, notify, tot
 
   const stalker = {
     camera: null, held: false, hiding: null, strong: false, changed() {}, onCatch() {}, fade() {}, wake() {}, dread() {},
+    save: () => [...nights].filter(([day]) => day >= clock.day), load(list) { for (const [day, plan] of list) nights.set(day, plan); },
     get on() { return on; }, get out() { return out; }, get where() { return { at, x, z, close, wait, doom, pushes, body, free, ambush, indoor, caught: !!caught }; }, visible, lit, night,
     omen: () => night().on && !night().done && (clock.hour > 12 || clock.hour < creature.hours[1]),
     begin() {

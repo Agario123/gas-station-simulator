@@ -226,6 +226,15 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
     // Make everyone ahead of time, one per call, so nobody causes a hiccup later. Returns false when done
     prepare() { const c = [...friends, ...customers].find(c => !people.has(c)); if (c) personFor(c); else haunt.prepare(); return !!c; },
     time: 0, pumps, line, visitors, totals, nav, traffic, serving: null, player: { x: 0, z: 0 }, changed() {},
+    // Customers who are still here when you save are not kept. The friends among them will come again
+    save() {
+      const here = visitors.filter(v => !v.done && !v.gone);
+      return { count: count > 3 ? count : count - here.length, eric: ericCame, came: [...came].filter(([f]) => !here.some(v => v.c === f)).map(([f, when]) => [f.name, when]), trouble: trouble.save(), haunt: haunt.save(), stalker: stalker.save() };
+    },
+    load(s) {
+      count = s.count; ericCame = s.eric; for (const [name, when] of s.came) { const f = friends.find(f => f.name === name); if (f) came.set(f, when); }
+      trouble.load(s.trouble); haunt.load(s.haunt); stalker.load(s.stalker);
+    },
     skipLessons() { count = Math.max(count, 3); },
     front: () => line[0]?.ready ? line[0] : null,
     authorize(number) { const p = pumps[number - 1]; if (p.state !== 'calling') return false; p.state = 'ready'; sound.card(); return true; },

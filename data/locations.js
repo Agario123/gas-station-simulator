@@ -5,5 +5,5 @@ import { stationLayout } from './layout-station.js';
 
 export const locations = {
   station: { name: 'The station', layout: stationLayout, roads: roadLayout, bunker: bunkerLayout },
-  // Crabs to Go will be added here later, with its own layout file.
+  // Crabs to Stay will be added here later, with its own layout file.
 };

@@ -24,12 +24,12 @@ export function makeTrouble({ scene, world, layout, data, clock, pumps, notify, 
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paper); p.position.z = 0.012; p.renderOrder = 6; g.add(p); signs.add(g); return g;
   };
   const make = {
-    pump() {
-      const free = pumps.filter(p => p.state === 'empty'); if (!free.length) return null;
+    pump(id) {
+      const free = pumps.filter(p => p.state === 'empty' && (!id || p.number === id)); if (!free.length) return null;
       const p = pick(free); p.state = 'broken';
-      return { name: `pump ${p.number}`, pump: p, spot: [p.x + 0.45, p.z + p.side * 0.85, p.side > 0 ? 2 : 0], sign: mark(p.x - 0.12 * p.side, 1.33, p.z + p.side * 0.4, p.side, 0.72, 0.46) };
+      return { id: p.number, name: `pump ${p.number}`, pump: p, spot: [p.x + 0.45, p.z + p.side * 0.85, p.side > 0 ? 2 : 0], sign: mark(p.x - 0.12 * p.side, 1.33, p.z + p.side * 0.4, p.side, 0.72, 0.46) };
     },
-    cooler() { const c = pick(layout.breakable.coolers); return { name: c.name, places: c.places, spot: c.spot, sign: mark(c.x, c.y, c.z, c.side, 0.52, 0.33, c.size) }; },
+    cooler(id) { const c = layout.breakable.coolers.find(c => c.name === id) ?? pick(layout.breakable.coolers); return { id: c.name, name: c.name, places: c.places, spot: c.spot, sign: mark(c.x, c.y, c.z, c.side, 0.52, 0.33, c.size) }; },
     power() { return { name: 'the power', power: true, spot: layout.breakable.power }; },
   };
   const say = { pump: t => `${t.name[0].toUpperCase() + t.name.slice(1)} just died.`, cooler: t => `The ${t.name} stopped cooling.`, power: () => 'The power is out! The breaker box is in the office.' };
@@ -69,6 +69,11 @@ export function makeTrouble({ scene, world, layout, data, clock, pumps, notify, 
       });
     },
     changed() {},
+    save: () => ({ first, last, broken: active.map(t => ({ kind: t.kind, id: t.id, due: t.due })), tried: [...tried].filter(([k]) => parseInt(k) >= clock.day) }),
+    load(s) {
+      first = s.first; last = s.last; for (const [k, v] of s.tried) tried.set(k, v);
+      for (const { kind, id, due } of s.broken) { const t = make[kind]?.(id); if (t) active.push(Object.assign(t, { kind, busy: null, due })); }
+    },
   };
   return trouble;
 }

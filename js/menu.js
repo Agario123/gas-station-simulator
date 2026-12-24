@@ -1,13 +1,44 @@
 // The pause menu. While it is open the game stands still, but the sky still follows the clock.
+import { makeClock } from './clock.js';
+
 const MODES = ['all', 'effects', 'off'];
 
-export function makeMenu({ $, clock, shift, sound, fetchBike, below }) {
+export function makeMenu({ $, saves, save, clock, shift, sound, fetchBike, below }) {
   const box = $('menu'), choices = [...box.querySelectorAll('[data-sound]')];
   const keep = { get: () => { try { return localStorage.getItem('sound'); } catch { return null; } }, set: v => { try { localStorage.setItem('sound', v); } catch {} } };
   const show = () => { for (const b of choices) b.setAttribute('aria-pressed', b.dataset.sound === sound.mode); $('now').textContent = clock.text(); };
+  const tabs = [...box.querySelectorAll('[role=tab]')], playing = () => document.body.classList.contains('playing');
+  const tab = name => { for (const t of tabs) { t.setAttribute('aria-selected', t.dataset.tab === name); $(t.dataset.tab).hidden = t.dataset.tab !== name; } if (name === 'saves') list(); };
+  const about = d => d?.clock ? `${makeClock(d.clock).text()} · Sales $${((d.totals?.sales ?? 0) / 100).toFixed(2)}` : d ? 'New game, not started yet' : 'Empty';
+
+  // ---- The save files ----
+  let asking = 0, words = '';   // asking: the save file that is about to be erased
+  function list() {
+    const hunted = shift.haunt.on || shift.stalker.on;
+    $('files-list').innerHTML = saves.slots.map(n => {
+      const d = saves.read(n) ?? (n === saves.slot ? saves.data : null), mine = n === saves.slot, button = (act, text, off) => `<button data-act="${act}" data-slot="${n}"${off ? ' disabled' : ''}>${text}</button>`;
+      const does = asking === n ? button('erase', 'Yes, erase it') + button('no', 'Keep it')
+        : !d && !mine ? button('erase', 'New game')
+        : (mine ? playing() ? button('save', 'Save now', hunted) : '' : button('load', 'Load')) + (d ? button('ask', 'New game') : '');
+      return `<li${mine ? ' class="mine"' : ''}><p><b>Save ${n}${mine ? ' (this game)' : ''}</b><span>${asking === n ? 'Erase this save and start again from Day 1?' : about(d)}</span></p><div>${does}</div></li>`;
+    }).join('');
+    $('files-note').textContent = words || (hunted && playing() ? 'You can\'t save while something is hunting you.' : 'The game also saves by itself while you play. Saves stay on this device, in this browser.');
+  }
+  $('files-list').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const n = Number(b.dataset.slot), act = b.dataset.act; sound.tap(); asking = 0; words = '';
+    if (act === 'ask') asking = n;
+    if (act === 'save') words = save() ? 'Saved.' : 'This browser would not let the game save.';
+    if (act === 'load' || act === 'erase') { if (n !== saves.slot) save(); if (saves.open(n, act === 'erase')) return; words = 'This browser would not let the game save.'; }
+    list(); $('files-list').querySelector(`[data-slot="${n}"]`)?.focus({ preventScroll: true });
+  });
+  for (const t of tabs) t.addEventListener('click', () => { asking = 0; words = ''; tab(t.dataset.tab); sound.tap(); });
+  $('files').addEventListener('click', () => { menu.toggle(true); tab('saves'); });
+
   const menu = {
+    about,
     get open() { return !box.hidden; },
-    toggle(on = box.hidden) { const busy = shift.haunt.on || shift.stalker.on || below(); $('haunt').disabled = $('stalk').disabled = busy; box.hidden = !on; document.body.classList.toggle('paused', on); show(); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); sound.tap(); },
+    toggle(on = box.hidden) { const busy = shift.haunt.on || shift.stalker.on || below(); $('haunt').disabled = $('stalk').disabled = busy || !playing(); $('hour').disabled = $('fetch').disabled = !playing(); if (on) { save(); asking = 0; words = ''; tab('settings'); box.querySelector('h2').textContent = playing() ? 'Paused' : 'Menu'; $('resume').textContent = playing() ? 'Resume' : 'Close'; } box.hidden = !on; document.body.classList.toggle('paused', on); show(); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); sound.tap(); },
   };
   if (MODES.includes(keep.get())) sound.setMode(keep.get());
   $('pause').addEventListener('click', () => menu.toggle(true));
