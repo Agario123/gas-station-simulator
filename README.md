@@ -1,6 +1,6 @@
 # Gas station simulator
 
-**Test Build 2** (in progress)
+**Test Build 2**
 
 A low-poly 3D gas station game that runs in the browser, on phones and computers. Made with Three.js.
 
