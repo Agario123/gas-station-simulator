@@ -109,13 +109,25 @@ export const stationLayout = {
 
   things: [
     // ---- The lot. The grass and the roads are in layout-roads.js ----
-    { kind: 'flat', color: 'asphalt', top: 0, points: [[-49, -12.8], [47, -12.8], [47, 21], [42, 21], [30, 12.2], [-17, 12.2], [-18, 21], [-29, 21], [-31, 12.2], [-49, 12.2]] },
+    { kind: 'flat', color: 'asphalt', top: 0, points: [[-49, -12.8], [17.4, -12.8], [17.4, -9.5], [21, -9.9], [47, -6.9], [47, 21], [42, 21], [30, 12.2], [-17, 12.2], [-18, 21], [-29, 21], [-31, 12.2], [-49, 12.2]] },
     { kind: 'flat', color: 'concrete', top: 0.012, points: [[-7, 3.8], [25.5, 3.8], [25.5, 12.2], [-7, 12.2]] },
-    { kind: 'flat', color: 'concrete', top: 0.012, points: [[25, -4], [40, -4], [40, 1], [25, 1]] },
     { kind: 'edge', color: 'curb', points: [[-18, 20], [-17.2, 13], [-16, 12.3], [30, 12.3], [41, 20.4]] },
     { kind: 'guardrail', from: [-16, 20.6], to: [41, 20.6] },
     { kind: 'redwall', from: [-37, -13.1], to: [4, -13.1] },
-    { kind: 'stripes', x: 20.5, z: -6.5, w: 5.5, d: 5, lines: 6 },
+    // Beside the ice machines, copied from the aerial photo: the striped zone, one handicap space, four regular spaces, and the pad over the fuel tanks
+    { kind: 'edge', color: 'white', points: [[17.4, -9.5], [21, -9.9], [47, -6.9]] },
+    { kind: 'paintlines', color: 'white', lines: [
+      [[17.45, -2], [21.6, -1.35]], [[20.35, -9.7], [21.6, -1.35]],   // around the striped zone
+      [[17.5, -6.35], [20.6, -8.2]], [[17.5, -4.2], [20.9, -6.2]], [[17.5, -2.1], [21.2, -4.25]], [[19.7, -1.75], [21.45, -2.75]],
+      ...[[23.65, -9.5], [27.1, -9.1], [30.6, -8.7], [34, -8.3], [37.4, -7.9]].map(([x, z]) => [[x, z], [x + 0.95, -2.75]]) ] },
+    { kind: 'wheelchair', x: 22.9, z: -3.1, w: 1.7, h: 1.9 },
+    { kind: 'parkingsign', x: 22, z: -10.15 },
+    { kind: 'flat', color: 'concrete', top: 0.012, points: [[25.6, -2.7], [42.1, -2.7], [43.1, -1.8], [43.1, 2.6], [42.1, 3.5], [25.5, 3.5], [25.5, 3.8], [23.8, 3.8], [23.8, -1.3]] },
+    ...[[27.4, 0.1, 0.17], [28.1, 0.1, 0.14, 'red'], [28.75, 0.15, 0.18], [30.5, 0.35, 0.5], [31.8, 0.5, 0.15], [36.3, 0.9, 0.14], [37.1, 0.9, 0.18], [39, 1.2, 0.5], [40.7, 1.35, 0.2]].map(([x, z, r, color]) => ({ kind: 'tankcover', x, z, r, color })),
+    // The fire lane along the front of the store
+    { kind: 'paintlines', color: '#d9b93a', lines: [
+      [[-8.8, 0.25], [-8.8, 3.75]], [[17.2, 1.85], [17.2, 3.75]],
+      ...[-8.6, -6.9, -5.2, -3.5, -1.8].map(x => [[x, 0.35], [x + 1.75, 3.7]]), ...[0.45, 2.15, 3.85, 12.75, 14.45].map(x => [[x, 1.9], [x + 1, 3.7]]), [[16.1, 1.9], [17.1, 3.7]] ] },
     { kind: 'stripes', x: -21.5, z: -6.5, w: 11, d: 5, lines: 5 },
     { kind: 'paint', x: 9.6, z: 2.7, w: 5.5, h: 1.1, text: 'NO PARKING' },
 
