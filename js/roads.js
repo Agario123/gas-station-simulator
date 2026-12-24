@@ -32,7 +32,7 @@ export function makeRoads(scene, world, { traffic }) {
   };
   const off = c => { c.on = c.moving = c.mesh.visible = false; c.solid.y0 = c.solid.y1 = -9; c.speed = 0; };
 
-  return {
+  const road = {
     cars,
     update(dt, player, night) {
       for (const c of cars) {
@@ -53,7 +53,7 @@ export function makeRoads(scene, world, { traffic }) {
         let x, z, yaw, next;
         if (c.at !== undefined) { next = (c.at + c.speed * dt) % total; round.getPointAt(next / total, spot); round.getTangentAt(next / total, way); x = spot.x; z = spot.z; yaw = Math.atan2(-way.x, -way.z); }
         else { x = c.x + c.way * c.speed * dt; z = c.lane; yaw = c.yaw; }
-        if (c.solid.y1 > 0 && player.y < 1.5 && within(boxAround(x, z, yaw), player, player.bike ? 0.75 : 0.36) && (player.x - c.x) * fx + (player.z - c.z) * fz > 0) c.speed = 0;
+        if (c.solid.y1 > 0 && player.y < 1.5 && within(boxAround(x, z, yaw), player, player.bike ? 0.75 : 0.36) && (player.x - c.x) * fx + (player.z - c.z) * fz > 0) { const v = c.speed; c.speed = 0; if (v > 3) road.hit?.(v); }
         else { if (next !== undefined) c.at = next; put(c, x, z, yaw); }
         c.moving = c.speed > 0.1; c.on = true;
         c.stuck = c.speed < 0.5 && me < 3 ? c.stuck + dt : 0; c.honked -= dt;
@@ -65,4 +65,5 @@ export function makeRoads(scene, world, { traffic }) {
       }
     },
   };
+  return road;
 }

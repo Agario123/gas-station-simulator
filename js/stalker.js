@@ -57,6 +57,7 @@ export function makeStalker({ scene, world, layout, creature, clock, notify, tot
   });
   const far = () => Math.hypot(player.x - x, player.z - z);
 
+  let spared = 0;
   function lights(name, share) { for (const i of parts[name].lamps) world.daylight.lamp(i, share); }
   function fail(name) { failing = { name, t: 0 }; sound.breakdown(); }
   function make() {
@@ -95,7 +96,15 @@ export function makeStalker({ scene, world, layout, creature, clock, notify, tot
     stand(step); const near = far(); if (near < 32) sound.hooves(Math.max(0.12, 1 - near / 32));
     if (spots[step].window) { mist.position.set(x, 1.62, 0.05); sound.glass(Math.max(0.3, 1 - near / 14)); }
   }
-  function grab() { if (caught) return; caught = { t: 0 }; stalker.held = true; stalker.onCatch(); sound.scream(); }
+  function grab() {
+    if (caught || spared > 0) return;
+    if (!stalker.hurt(creature.hit)) {   // still standing: it lets go, and you get a moment to run
+      spared = creature.stun + 1; sound.shriek(0.7); stalker.onHit();
+      if (indoor) { frozen = Math.max(frozen, creature.stun); stalker.unhide(); Object.assign(indoor, { found: false, hid: undefined, lost: 9, state: 'search', stay: 1 }); }
+      else { close = free = ambush = false; bold = 0; ride = 6; trees(); wait = 8; }
+      return;
+    }
+    caught = { t: 0 }; stalker.held = true; stalker.onCatch(); sound.scream(); }
   // ---- Inside the store ----
   function enter() {
     indoor = { t: 0, path: null, aim: 0, goal: search.reduce((a, b) => Math.hypot(a[0] - player.x, a[1] - player.z) < Math.hypot(b[0] - player.x, b[1] - player.z) ? a : b), state: 'search', stay: 0, lost: 9, visit: false }; close = free = ambush = false; x = 7; z = 0.4;
@@ -160,7 +169,7 @@ export function makeStalker({ scene, world, layout, creature, clock, notify, tot
   }
 
   const stalker = {
-    camera: null, held: false, hiding: null, strong: false, changed() {}, onCatch() {}, fade() {}, wake() {}, dread() {},
+    camera: null, held: false, hiding: null, hurt: () => true, onHit() {}, strong: false, changed() {}, onCatch() {}, fade() {}, wake() {}, dread() {},
     save: () => [...nights].filter(([day]) => day >= clock.day), load(list) { for (const [day, plan] of list) nights.set(day, plan); },
     get on() { return on; }, get out() { return out; }, get where() { return { at, x, z, close, wait, doom, pushes, body, free, ambush, indoor, caught: !!caught }; }, visible, lit, night,
     omen: () => night().on && !night().done && (clock.hour > 12 || clock.hour < creature.hours[1]),
@@ -200,7 +209,7 @@ export function makeStalker({ scene, world, layout, creature, clock, notify, tot
       else notify(`The ${item.name.toLowerCase()} did nothing. You keep it.`, 'item');
     },
     update(dt, who) {
-      player = who; time += dt;
+      player = who; time += dt; spared = Math.max(0, spared - dt);
       if (evening === null || (clock.hour >= 20 && evening.day !== clock.day)) { evening = Object.assign(new Number(totals.sales), { day: clock.day }); }
       // Crickets, until something is out there
       if (!on && world.daylight.night > 0.6 && (chirp -= dt) <= 0) { chirp = between(0.7, 2.2); if (!indoors(player) && player.x < 1500) sound.cricket(between(0.4, 1)); }

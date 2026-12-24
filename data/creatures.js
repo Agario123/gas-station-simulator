@@ -47,6 +47,7 @@ export const creatures = {
     rest: 20,                        // seconds of quiet between the waves
     calm: 14,                        // seconds the flashlight stops it
     reward: 2500,                    // cents it leaves when you beat it
+    hit: 60, stun: 3.5,              // each hit takes this much health. If you are still standing, it needs this many seconds before it moves again
     takes: 0.5, least: 2000,         // when it gets you: this share of what you sold since 8 PM is gone, but at least this many cents
     cures: ['whistle'], calms: ['flashlight'], calls: ['bell'],
     start: 'The crickets stopped.',

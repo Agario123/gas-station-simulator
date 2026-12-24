@@ -57,7 +57,7 @@ export function makePlayer(person, world, limits, start) {
       const top = ceiling() - TALL, floor = support();   // look for the floor before falling, so nothing slips past between two frames
       p.y += vy * dt - gravity * dt * dt / 2; vy -= gravity * dt;
       if (p.y > top - 0.002) { p.y = top - 0.002; vy = Math.min(0, vy); }
-      if (vy <= 0 && p.y <= floor) { p.air = false; p.y = Math.max(p.y, floor - STEP + 0.02); dip = Math.min(0.16, -vy * 0.022); if (vy < -2.5) sound.land(); vy = 0; }
+      if (vy <= 0 && p.y <= floor) { p.air = false; p.y = Math.max(p.y, floor - STEP + 0.02); dip = Math.min(0.16, -vy * 0.022); if (vy < -2.5) sound.land(); if (vy < -8) p.fell?.(-vy); vy = 0; }
     } else {
       let floor = floorAt(p.x, p.z);
       if (p.y - floor > STEP + 0.02) floor = support();
@@ -122,7 +122,7 @@ export function makePlayer(person, world, limits, start) {
       if (share > 0.8 && !blocked(p.x + slide[0], p.z + slide[1])) {
         p.x += slide[0]; p.z += slide[1]; bike.speed *= 0.99;
         const along = Math.atan2(-slide[0] * Math.sign(go), -slide[1] * Math.sign(go)), t = wrap(along - bike.yaw) * 0.15; if (!blocked(p.x, p.z, bike.yaw + t)) { bike.yaw += t; p.yaw += t; }
-      } else { if (Math.abs(bike.speed) > 3) sound.land(); bike.speed *= Math.abs(bike.speed) > 3 ? -0.25 : 0; break; }
+      } else { if (Math.abs(bike.speed) > 3) { sound.land(); p.crashed?.(Math.abs(bike.speed)); } bike.speed *= Math.abs(bike.speed) > 3 ? -0.25 : 0; break; }
     }
     // Bunny hop: a tap is a small one
     if (input.takeJump()) ready = true;

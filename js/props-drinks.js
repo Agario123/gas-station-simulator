@@ -340,7 +340,7 @@ export const drinkProps = {
     // Hot dog roller
     b.box(0.97, y, 0, 0.66, 0.24, 0.52, 'metal', deco); b.box(0.97, y + 0.24, 0, 0.68, 0.13, 0.5, 'steel', deco); b.box(0.97, y + 0.255, 0.252, 0.62, 0.1, 0.01, '#c4202b', deco);
     for (const x of [0.8, 0.88, 1.12]) b.tube(x, y + 0.285, 0.258, 0.02, 0.02, blk, { solid: false, axis: 'z', sides: 8 });
-    for (let i = 0; i < 6; i++) { b.tube(0.97, y + 0.37, -0.18 + i * 0.07, 0.018, 0.6, '#b9bdc0', { solid: false, axis: 'x', sides: 6 }); if (i % 2) for (const x of [0.82, 1.1]) b.tube(x, y + 0.4, -0.215 + i * 0.07, 0.02, 0.2, '#a8452f', { solid: false, axis: 'x', sides: 6 }); }
+    for (let i = 0; i < 6; i++) { b.tube(0.97, y + 0.37, -0.18 + i * 0.07, 0.018, 0.6, '#b9bdc0', { solid: false, axis: 'x', sides: 6 }); }   // the hot dogs are in js/hotdog.js
     b.box(0.97, y + 0.37, 0, 0.66, 0.2, 0.48, '#dff0f3', { look: 'glass', solid: false });
   },
 
