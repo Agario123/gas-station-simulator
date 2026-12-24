@@ -27,7 +27,7 @@ export function makeScreen({ $, camera }) {
       for (const [v, el] of bubbles) if (!visitors.includes(v)) { el.remove(); bubbles.delete(v); }
       for (const v of visitors) {
         let el = bubbles.get(v);
-        const show = !v.gone && v !== busy && v.words && v.until > (v.clock?.() ?? 0) && Math.hypot(v.x - player.x, v.z - player.z) < 12;
+        const show = !v.gone && v !== busy && v.words && v.until > (v.clock?.() ?? 0) && Math.hypot(v.x - player.x, v.z - player.z) < (v.loud ?? 12);
         const p = show && place(spot.set(v.x, v.y + 1.98 * (v.person.size ?? 1) + (v.c.look.hat ? 0.1 : 0), v.z));
         if (!show || p.behind) { if (el) el.hidden = true; continue; }
         if (!el) { el = document.createElement('div'); el.className = 'bubble'; $('bubbles').append(el); bubbles.set(v, el); }

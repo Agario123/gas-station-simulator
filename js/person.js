@@ -180,7 +180,7 @@ export function makePerson(look) {
 
   // How the face rests: lids 0 is wide open, 1 is shut
   const { armR, foreR, armL, foreL, legR, shinR, legL, shinL, hips, chest, head, lids, eyeR, eyeL, browR, browL, mouth, specs } = bone;
-  const calm = look.lids ?? 0.28, frown = look.brows ?? 0, at = { yaw: 0, pitch: 0, ex: 0, ey: 0, lid: calm, reach: 0, hip: 0, brow: 0, lean: 0, specs: 0, air: 0, run: 0, squat: 0, up: 0 };
+  const calm = look.lids ?? 0.28, frown = look.brows ?? 0, at = { yaw: 0, pitch: 0, ex: 0, ey: 0, lid: calm, reach: 0, hip: 0, brow: 0, lean: 0, specs: 0, air: 0, run: 0, shout: 0, squat: 0, up: 0 };
   let phase = 0, swing = 0, held = null, time = Math.random() * 20, blink = 2, glance = [0, 0], shift = 1;
   const local = new THREE.Vector3(), go = (key, to, k) => { at[key] += (to - at[key]) * k; };
   mouth.scale.y = 0.001;
@@ -192,8 +192,8 @@ export function makePerson(look) {
     dispose() { g.dispose(); map.dispose(); material.dispose(); mesh.skeleton.dispose(); },
     // reach: holds the right hand out, even when empty
     // work: turns a wrench
-    // see: a spot in the world to look at. talk: the mouth moves. pose: 'hip' puts a hand on the hip. raise: lifts one eyebrow
-    animate(dt, speed, { see = null, talk = false, pose = null, raise = false, reach = false, work = false, air = false, lift = 0, dip = 0, ride = null, sit = false, climb = null } = {}) {
+    // see: a spot in the world to look at. talk: the mouth moves. pose: 'hip' puts a hand on the hip. raise: lifts one eyebrow. shout: arms up, yelling at the sky
+    animate(dt, speed, { see = null, talk = false, pose = null, raise = false, reach = false, work = false, air = false, lift = 0, dip = 0, ride = null, sit = false, climb = null, shout = false } = {}) {
       time += dt; phase += dt * (air ? 0 : min(speed, 5 + (speed - 5) * 0.4)) * 3.5 / size;
       const k = min(1, dt * 9), walk = min(1, speed / 1.9);
       swing += (walk * (speed > 5.5 ? 1 : speed > 3 ? 0.75 : 0.5) - swing) * k;
@@ -238,6 +238,13 @@ export function makePerson(look) {
         legR.rotation.x = 0.75 - a * 0.45; legL.rotation.x = 0.75 + a * 0.45; shinR.rotation.x = -1.05 + a * 0.4; shinL.rotation.x = -1.05 - a * 0.4;
       }
 
+      // Yelling: both arms up and shaking, leaning back, mouth wide open
+      go('shout', shout ? 1 : 0, min(1, dt * 11)); const loud = at.shout;
+      if (loud > 0.01) {
+        armR.rotation.x = mix(armR.rotation.x, 1.9 + sin(time * 13) * 0.22, loud); armL.rotation.x = mix(armL.rotation.x, 1.9 + sin(time * 13 + 2) * 0.22, loud); armR.rotation.z = mix(armR.rotation.z, 0.55, loud); armL.rotation.z = mix(armL.rotation.z, -0.55, loud);
+        foreR.rotation.set(mix(foreR.rotation.x, 0.7 + sin(time * 17) * 0.3, loud), 0, 0); foreL.rotation.set(mix(foreL.rotation.x, 0.7 + sin(time * 17 + 1) * 0.3, loud), 0, 0); chest.rotation.x += loud * 0.14;
+      }
+
       // Where to look: first with the eyes, then the head follows
       let yaw = 0, pitch = 0;
       if (see) {
@@ -259,6 +266,7 @@ export function makePerson(look) {
       browR.position.y = rest.browR[1] - rest.head[1] + at.brow * 0.022 + (talk ? sin(time * 5) * 0.004 : 0); browL.position.y = rest.browL[1] - rest.head[1] - at.brow * 0.004 + (talk ? sin(time * 5) * 0.004 : 0);
       browR.rotation.z = frown + at.brow * 0.12; browL.rotation.z = -frown;
       mouth.scale.y = talk ? 0.25 + 0.75 * abs(sin(time * 11) * sin(time * 6.3)) : 0.001; mouth.scale.x = talk ? 1 : 0.001;
+      if (loud > 0.01) { mouth.scale.y = mix(mouth.scale.y, 1.35 + abs(sin(time * 9)) * 0.45, loud); mouth.scale.x = mix(mouth.scale.x, 1.25, loud); }
       go('specs', look.glasses === 'shades' && (raise || talk) ? 1 : 0, min(1, dt * 5)); specs.position.y = rest.specs[1] - rest.head[1] - at.specs * 0.052; specs.rotation.x = -at.specs * 0.12;
     },
   };

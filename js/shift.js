@@ -229,7 +229,7 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
   }
 
   const shift = {
-    greetings, eyes: null, closed: false, trouble, haunt, stalker,
+    greetings, eyes: null, others: [], closed: false, trouble, haunt, stalker,
     // Odds and Ends: once per visit, Danny hands over something from his pockets
     canOdds: v => !!v?.c.odds && !v.gone && !v.gave && (!v.sale || v.sale.step === 'scan'),
     // Two things instead of one while his friend Eric is around too
@@ -273,7 +273,7 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
       if (away || stalker.on) next = Math.max(next, 2);   // nobody new comes while you are out riding
       if (shift.closed) next = Math.max(next, 4);   // closed: nobody new pulls in, nothing new breaks
       if (next <= 0) next = arrive() ? (count < 4 ? 30 : between(soon, late)) : 1.5;
-      const walkers = visitors.filter(v => !v.gone);
+      const walkers = [...visitors, ...shift.others].filter(v => !v.gone);   // cars wait for all of them
       for (const c of [...traffic.cars]) c.update(dt, player, walkers);
       for (const v of [...visitors]) {
         v.speed = 0;

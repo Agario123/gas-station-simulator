@@ -216,6 +216,14 @@ export const sound = {
   burp() { tone(130, 0, 0.5, { type: 'sawtooth', volume: 0.07, to: 70 }); noise(0.05, 0.75, { freq: 700, q: 0.6, volume: 0.22 }); },
   jump() { tone(190, 0, 0.13, { type: 'sine', volume: 0.09, to: 330 }); noise(0, 0.09, { freq: 1100, volume: 0.03 }); },
   land() { tone(105, 0, 0.1, { type: 'sine', volume: 0.16, to: 55 }); noise(0, 0.07, { freq: 500, volume: 0.07 }); },
+  // Somebody yelling. Nonsense, but you can hear the feeling in it. volume: 0 to 1, long: how many letters
+  holler(volume = 1, long = 30) {
+    if (volume < 0.03) return; let t = 0;
+    for (let i = 0; i < Math.min(12, 3 + Math.round(long / 6)); i++) {
+      const last = i > 1 && i % 5 === 4, len = last ? 0.3 : 0.09 + Math.random() * 0.09, f = (last ? 300 : 190) + Math.random() * 90;
+      tone(f, t, len, { type: 'sawtooth', volume: 0.045 * volume, to: f * (last ? 0.6 : 0.8 + Math.random() * 0.45) }); tone(f * 2.52, t, len, { type: 'square', volume: 0.014 * volume, to: f * 2 }); noise(t, 0.04, { freq: 1500, volume: 0.05 * volume }); t += len + (last ? 0.13 : 0.03);
+    }
+  },
   honk() { for (const f of [392, 494]) tone(f, 0, 0.32, { type: 'sawtooth', volume: 0.03 }); },
 };
 for (const n of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, sound.wake, { passive: true });
