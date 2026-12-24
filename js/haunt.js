@@ -74,7 +74,7 @@ export function makeHaunt({ scene, world, layout, creature, items, max, clock, n
 
   const haunt = {
     save: () => [...nights].filter(([day]) => day >= clock.day), load(list) { for (const [day, plan] of list) nights.set(day, plan); },
-    pocket, glass, changed() {}, get on() { return !!story; }, get ghost() { return ghost; },
+    pocket, glass, changed() {}, asleep: false, get on() { return !!story; }, get ghost() { return ghost; },
     prepare() { if (!ghost) makeGhost(); },
     // Is something coming tonight? Sergey knows
     omen: () => clock.hour < creature.hours[1] && night().on && !night().done,
@@ -103,7 +103,7 @@ export function makeHaunt({ scene, world, layout, creature, items, max, clock, n
     update(dt, who, visitors, busy) {
       time += dt; player = who; serving = busy;
       const plan = clock.hour >= creature.hours[0] && clock.hour < creature.hours[1] ? night() : null;
-      if (plan && !plan.done && clock.hour >= plan.at) { plan.done = true; if (plan.on && !taken(clock.day)) haunt.begin(); }
+      if (plan && !plan.done && clock.hour >= plan.at) { plan.done = true; if (plan.on && !taken(clock.day) && !haunt.asleep) haunt.begin(); }
       for (const f of [...falling]) {   // rock on the shelf, then tip over and drop
         f.t += dt; const { from, to } = f.b, drop = f.t - 0.9;
         if (drop < 0) { f.mesh.rotation.z = Math.sin(f.t * 26) * 0.12 * f.t; continue; }

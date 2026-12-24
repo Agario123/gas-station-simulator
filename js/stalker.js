@@ -169,7 +169,7 @@ export function makeStalker({ scene, world, layout, creature, clock, notify, tot
   }
 
   const stalker = {
-    camera: null, held: false, hiding: null, hurt: () => true, onHit() {}, strong: false, changed() {}, onCatch() {}, fade() {}, wake() {}, dread() {},
+    camera: null, held: false, asleep: false, hiding: null, hurt: () => true, onHit() {}, strong: false, changed() {}, onCatch() {}, fade() {}, wake() {}, dread() {},
     save: () => [...nights].filter(([day]) => day >= clock.day), load(list) { for (const [day, plan] of list) nights.set(day, plan); },
     get on() { return on; }, get out() { return out; }, get where() { return { at, x, z, close, wait, doom, pushes, body, free, ambush, indoor, caught: !!caught }; }, visible, lit, night,
     omen: () => night().on && !night().done && (clock.hour > 12 || clock.hour < creature.hours[1]),
@@ -214,7 +214,7 @@ export function makeStalker({ scene, world, layout, creature, clock, notify, tot
       // Crickets, until something is out there
       if (!on && world.daylight.night > 0.6 && (chirp -= dt) <= 0) { chirp = between(0.7, 2.2); if (!indoors(player) && player.x < 1500) sound.cricket(between(0.4, 1)); }
       const plan = clock.hour >= creature.hours[0] && clock.hour < 4 ? night() : null;
-      if (plan && !plan.done && clock.hour >= plan.at) { plan.done = true; if (plan.on) stalker.begin(); }
+      if (plan && !plan.done && clock.hour >= plan.at) { plan.done = true; if (plan.on && !stalker.asleep) stalker.begin(); }
       for (const m of [bulb, shine]) m.material.color.set(out.size ? '#ff3a2a' : '#4ec46a'); shine.scale.setScalar(out.size ? 1.3 + 0.3 * Math.sin(time * 4) : 0.4);
       if (caught) {
         caught.life ??= morning(); if (caught.t === 0) caught.life.next(); caught.t += dt;

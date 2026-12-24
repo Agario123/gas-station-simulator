@@ -1,4 +1,4 @@
-// "Be Back Soon!": closes the station to new customers so you can look around. The switch is in the pause menu.
+// "Be Back Soon!": closes the station to new customers and night scares so you can look around. The switch is in the pause menu.
 import * as THREE from './three.js';
 
 export function makeClosed({ scene, place, shift, notify, saved = false }) {
@@ -20,7 +20,7 @@ export function makeClosed({ scene, place, shift, notify, saved = false }) {
     left: () => shift.visitors.filter(v => !v.gone || !v.done).length,
     flip() {
       shift.closed = signs.visible = !shift.closed; shift.changed();
-      notify(shift.closed ? 'Be back soon! No new customers until you open again. The switch is in the menu.' : 'Open for business! Customers are on their way.', 'closed');
+      notify(shift.closed ? 'Be back soon! No customers and no night scares until you open again. The switch is in the menu.' : 'Open for business! Customers are on their way.', 'closed');
     },
   };
 }
