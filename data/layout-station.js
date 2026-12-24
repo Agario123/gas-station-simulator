@@ -15,6 +15,10 @@ const names = {
 };
 const canopyA = -1.3, canopyB = 20, pumpRow = 7.9;
 
+// The curbs on the right side of the lot, copied from the aerial photo: between them is the way to the back road
+const backCurb = [[47, -6.9], [59.4, -5.5], [60.3, -6.2], [60.6, -8.5], [60.3, -11], [59.4, -13.4], [58.6, -14.6]];
+const eastCurb = [[71.2, -14.6], [69.6, -13.4], [68.6, -11.5], [68.2, -8], [67.8, -3], [67, 1], [65.6, 4.6], [63.2, 7.4], [60, 9.2], [56.6, 10.2], [54.8, 11], [54.3, 12], [54.9, 13], [66.6, 20.6]];
+
 export const stationLayout = {
   colors: {
     red: '#c4252b', orange: '#e4492d', darkred: '#8e1a22', pale: '#c9d3d6', blue: '#22409a',
@@ -115,13 +119,16 @@ export const stationLayout = {
 
   things: [
     // ---- The lot. The grass and the roads are in layout-roads.js ----
-    { kind: 'flat', color: 'asphalt', top: 0, points: [[-49, -12.8], [17.4, -12.8], [17.4, -9.5], [21, -9.9], [47, -6.9], [47, 21], [42, 21], [30, 12.2], [-17, 12.2], [-18, 21], [-29, 21], [-31, 12.2], [-49, 12.2]] },
+    { kind: 'flat', color: 'asphalt', top: 0, points: [[-49, -12.8], [17.4, -12.8], [17.4, -9.5], [21, -9.9], ...backCurb, [58.4, -15.15], [71.4, -15.15], ...eastCurb, [67, 21], [42, 21], [30, 12.2], [-17, 12.2], [-18, 21], [-29, 21], [-31, 12.2], [-49, 12.2]] },
     { kind: 'flat', color: 'concrete', top: 0.012, points: [[-7, 3.8], [25.5, 3.8], [25.5, 12.2], [-7, 12.2]] },
     { kind: 'edge', color: 'curb', points: [[-18, 20], [-17.2, 13], [-16, 12.3], [30, 12.3], [41, 20.4]] },
     { kind: 'guardrail', from: [-16, 20.6], to: [41, 20.6] },
     { kind: 'redwall', from: [-37, -13.1], to: [4, -13.1] },
     // Beside the ice machines, copied from the aerial photo: the striped zone, one handicap space, four regular spaces, and the pad over the fuel tanks
-    { kind: 'edge', color: 'white', points: [[17.4, -9.5], [21, -9.9], [47, -6.9]] },
+    { kind: 'edge', color: 'white', points: [[17.4, -9.5], [21, -9.9], ...backCurb] },
+    // The way out to the road behind the store, on the right, and the wide opening at the highway. The patch hides the highway's white line there
+    { kind: 'edge', color: 'white', points: eastCurb },
+    { kind: 'flat', color: 'road', top: -0.012, points: [[42, 20.9], [67, 20.9], [69, 23.2], [44, 23.2]] },
     { kind: 'paintlines', color: 'white', lines: [
       [[17.45, -2], [21.6, -1.35]], [[20.35, -9.7], [21.6, -1.35]],   // around the striped zone
       [[17.5, -6.35], [20.6, -8.2]], [[17.5, -4.2], [20.9, -6.2]], [[17.5, -2.1], [21.2, -4.25]], [[19.7, -1.75], [21.45, -2.75]],
@@ -154,7 +161,7 @@ export const stationLayout = {
     ...[[3.6, 0], [5.4, -1.9], [8.6, -1.9], [10.4, 0]].map(([x, z]) => ({ kind: 'corner', x, z })),
     { kind: 'roof', x0: -15, x1: -5, front: 0, back: -11.5, wallTop: 3.35, rise: 2.6, wall: 'white', color: 'roof' },
     { kind: 'roof', x0: -5, x1: 15, front: 0, back: -11.5, wallTop: 3.35, rise: 2.2, wall: 'white', color: 'roof' },
-    { kind: 'eave', x0: -4.8, x1: 15.4, y: 3.12, z: 0.45 },
+    { kind: 'eave', x0: -5.35, x1: 15.4, y: 3.16, z: 0.52 },
     { kind: 'porch', points: [[3.6, 0.4], [3.6, 0], [5.4, -1.9], [8.6, -1.9], [10.4, 0], [10.4, 0.4]], y: 2.95, lights: [[4.8, -0.5], [7, -0.6], [9.2, -0.5]] },
     { kind: 'cupola', x: 5, z: -5.75, y: 5.4 },
 

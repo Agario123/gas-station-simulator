@@ -189,11 +189,11 @@ export const props = {
   },
   beam(b, t) { b.box(0, t.y, 0, b.along(t.from, t.to), t.top - t.y, 0.3, 'inside'); },
   corner(b) { b.tube(0, 0, 0, 0.13, 3.35, 'white', { sides: 8 }); },
-  // Black gutter with a string of lights
+  // Black gutter with a string of lights. z is the edge of the roof
   eave(b, t) {
     const x = (t.x0 + t.x1) / 2, w = t.x1 - t.x0;
-    b.box(x, t.y - 0.32, t.z, w, 0.44, 0.12, 'black', deco);
-    for (let i = 0; i < w / 0.35; i++) b.box(t.x0 + i * 0.35, t.y + 0.02 - (i * 7 % 5) * 0.05, t.z + 0.09, 0.03, 0.05, 0.03, '#fff6d8', glow);
+    b.box(x, t.y - 0.32, 0, w, 0.46, 0.12, 'black', deco);
+    for (let i = 0; i < w / 0.35; i++) b.box(t.x0 + i * 0.35, t.y + 0.02 - (i * 7 % 5) * 0.05, 0.09, 0.03, 0.05, 0.03, '#fff6d8', glow);
   },
   porch(b, t) {
     b.flat(t.points, t.y, 'white', { down: true, look: 'glow' });
