@@ -67,7 +67,7 @@ export function makePlayer(person, world, limits, start) {
   // How far the camera can back up before it would go through something
   const clearDistance = (o, d, max) => {
     const pad = 0.18; let best = max;
-    for (const c of p.solids) {
+    for (const c of p.solids) { if (c.water) continue;
       let t0 = 0, t1 = best, hit = true;
       for (const [q, v, a, b] of [[o.x, d.x, c.x0, c.x1], [o.y, d.y, c.y0, c.y1], [o.z, d.z, c.z0, c.z1]]) {
         if (Math.abs(v) < 1e-6) { if (q < a - pad || q > b + pad) { hit = false; break; } continue; }

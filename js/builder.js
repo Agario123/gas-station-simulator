@@ -56,7 +56,7 @@ export class Builder {
       ? x0 >= q.x0 - 0.02 && x1 <= q.x1 + 0.02 && z0 >= q.z0 - 0.02 && z1 <= q.z1 + 0.02
       : mx > q.x0 && mx < q.x1 && mz > q.z0 && mz < q.z1);
     small &&= zone >= 0;
-    const part = this.tile && x1 - x0 < this.tile * 2 ? `|${Math.round(mx / this.tile)},${Math.round(mz / this.tile)}` : '';
+    const part = this.tile && x1 - x0 < this.tile * 2 ? `|${Math.round(mx / this.tile)},${Math.round(mz / this.tile)}${this.apart ?? ''}` : '';   // apart: gets its own mesh, so it can be skipped by itself
     return this.buckets[zone + '|' + look + small + part] ??= { ...bucket(), zone, look, small };
   }
 

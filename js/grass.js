@@ -1,10 +1,11 @@
 // Grass tufts. One patch of them stays around the camera, so there is grass everywhere but very little to draw.
 // A small map, painted from the layouts, says where grass may grow: not on roads, the lot or the plowed field.
 import * as THREE from './three.js';
+import { shoreline } from './props-country.js';
 import { dayMaterial, shared, EARTH } from './daylight.js';
 
 const LAYERS = [[12, 2600], [34, 3600]];   // [how far it reaches in meters, how many tufts]: thick close by, thinner far away
-const AREA = { x: -240, z: -150, w: 480, d: 260 }, DETAIL = 2;   // pixels per meter
+const AREA = { x: -240, z: -320, w: 480, d: 430 }, DETAIL = 2;   // pixels per meter
 
 function paintMap(layout, roads) {
   const cv = document.createElement('canvas'); cv.width = AREA.w * DETAIL; cv.height = AREA.d * DETAIL;
@@ -12,10 +13,12 @@ function paintMap(layout, roads) {
   g.fillStyle = '#f00'; g.fillRect(AREA.x, AREA.z, AREA.w, AREA.d);
   const rect = (t, c, more = 0.3) => { g.fillStyle = c; g.fillRect(t.x - t.w / 2 - more, t.z - t.d / 2 - more, t.w + more * 2, t.d + more * 2); };
   for (const t of [...roads.things, ...layout.things]) {
-    if (t.kind === 'field') rect(t, t.rows ? '#000' : '#ff0', 0);   // red: grass, green on top: dry pasture
+    if (t.kind === 'field') rect(t, t.color === '#949850' ? '#ff0' : '#000', 0);   // red: grass, green on top: dry pasture
     if (t.kind === 'highway' || t.kind === 'ground' && t.color !== 'grass') rect(t, '#000');
     if (t.kind === 'flat' && t.points) { g.fillStyle = g.strokeStyle = '#000'; g.lineWidth = 0.6; g.beginPath(); t.points.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.closePath(); g.fill(); g.stroke(); }
-    if (t.kind === 'road') { const line = new THREE.CatmullRomCurve3(t.points.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'); g.strokeStyle = '#000'; g.lineWidth = t.w + 0.5; g.beginPath(); line.getPoints(240).forEach((p, i) => i ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z)); g.stroke(); }
+    if (t.kind === 'corn') rect(t, '#000');
+    if (t.kind === 'pond') { g.fillStyle = '#000'; g.beginPath(); shoreline(t, 1).forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.fill(); }
+    if (t.kind === 'road' || t.kind === 'dirtroad') { const line = new THREE.CatmullRomCurve3(t.points.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'); g.strokeStyle = '#000'; g.lineWidth = t.w + 0.5; g.beginPath(); line.getPoints(240).forEach((p, i) => i ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z)); g.stroke(); if (t.kind === 'dirtroad') { g.strokeStyle = '#f00'; g.lineWidth = 0.9; g.stroke(); } }
   }
   const map = new THREE.CanvasTexture(cv); map.flipY = false; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter; return map;
 }

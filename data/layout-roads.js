@@ -2,25 +2,18 @@
 //   x = left/right, z = front/back. The station is in the middle, the highway is plus z, the country is minus z.
 // The two side roads and the country road are one long road that starts and ends at the highway.
 
+import { makeTrees } from './trees.js';
+import { back, busy } from './layout-back.js';
+
 const SIDE = 150;                      // how far the side roads are from the station
 const country = [[-SIDE, 21], [-SIDE, -5], [-SIDE, -40], [-SIDE, -70], [-130, -108], [-72, -128], [0, -117], [72, -130], [130, -108], [SIDE, -70], [SIDE, -40], [SIDE, -5], [SIDE, 21]];
 
-// Trees are scattered by a recipe, so they always end up in the same places
-let seed = 41;
-const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const trees = (count, x0, x1, z0, z1, skip = () => false) => {
-  const list = [];
-  for (let tries = 0; list.length < count && tries < count * 20; tries++) {
-    const x = Math.round(x0 + random() * (x1 - x0)), z = Math.round(z0 + random() * (z1 - z0));
-    if (!skip(x, z) && list.every(t => Math.hypot(t.x - x, t.z - z) > 6)) list.push({ kind: 'tree', x, z, size: 1.3 + random() * 0.8, shade: true });
-  }
-  return list;
-};
+const trees = makeTrees(41);
 const row = (from, to, step) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
 
 export const roadLayout = {
   // How far you can go. The land and the highway keep going into the haze after that
-  limits: { minX: -236, maxX: 236, minZ: -146, maxZ: 64 },
+  limits: { minX: -236, maxX: 236, minZ: back.edge, maxZ: 64 },
   // Out of this box you are away from the store, and no new customers come until you are back
   nearStore: { x0: -75, x1: 75, z0: -45, z1: 62 },
 
@@ -34,7 +27,7 @@ export const roadLayout = {
   },
 
   things: [
-    { kind: 'ground', x: 0, z: -40, w: 1000, d: 700, top: -0.06, color: 'grass' },
+    { kind: 'ground', x: 0, z: -120, w: 1000, d: 860, top: -0.06, color: 'grass' },
     ...row(-450, 450, 90).flatMap(x => [{ kind: 'highway', x, z: 27.5, w: 90, d: 13.4 }, { kind: 'highway', x, z: 51, w: 90, d: 12 }]),
     { kind: 'road', points: [[-SIDE + 3, -18], [SIDE - 3, -18]], w: 6.6 },     // behind the station
     { kind: 'road', points: country, w: 6.6 },
@@ -67,8 +60,10 @@ export const roadLayout = {
     // ---- Trees ----
     ...trees(18, -132, -76, -98, -34),
     ...trees(7, 112, 136, -92, -34),
-    ...trees(46, -225, 225, -190, -147),                              // past the country road
+    ...trees(46, -225, 225, -190, -147).filter(t => !busy(t.x, t.z)),   // past the country road
     ...trees(20, 163, 240, -138, 4), ...trees(20, -240, -163, -138, 4),
     ...trees(36, -240, 240, 69, 100, x => Math.abs(x) < 72),          // past the highway
+
+    ...back.things
   ],
 };

@@ -6,8 +6,9 @@ import { props as basics } from './props.js';
 import { drinkProps } from './props-drinks.js';
 import { walkinProps } from './props-walkin.js';
 import { trevorProps } from './props-trevor.js';
+import { countryProps } from './props-country.js';
 
-const props = { ...basics, ...drinkProps, ...walkinProps, ...trevorProps };
+const props = { ...basics, ...drinkProps, ...walkinProps, ...trevorProps, ...countryProps };
 
 const NEAR = 90;   // farther than this from the station, the inside of the store is not drawn
 
@@ -28,7 +29,7 @@ export function buildWorld(scene, layout, roads, hole) {
   // Drinks can make you jump very high, but not through the roof
   const { inside: shop } = layout.lights; world.colliders.push({ ...shop, y0: 3.35, y1: 6 });
   const outer = land.finish(), clouds = air.finish().group; world.colliders.push(...outer.colliders); scene.add(outer.group, clouds);
-  for (const m of outer.group.children) m.geometry.computeBoundingSphere();
+  for (const m of outer.group.children) m.geometry.computeBoundingBox();
 
   world.daylight = makeDaylight(scene, layout);
 
@@ -66,7 +67,7 @@ export function buildWorld(scene, layout, roads, hole) {
     world.daylight.follow(x, z); clouds.position.set(x * 0.9, 0, z * 0.9);
     const down = x > 1500; outer.group.visible = !shut && !down; world.group.visible = clouds.visible = world.daylight.heaven.visible = !down;   // in the bunker
     grass.update(dt, camera, outer.group.visible);
-    for (const m of outer.group.children) { const { center, radius } = m.geometry.boundingSphere; m.visible = Math.hypot(center.x - x, center.z - z) - radius < 190; }
+    for (const m of outer.group.children) { const { min, max } = m.geometry.boundingBox; m.visible = Math.hypot(Math.max(min.x - x, 0, x - max.x), Math.max(min.z - z, 0, z - max.z)) < 190; }
     for (const a of areas) {
       const near = Math.hypot(Math.max(a.x0 - x, 0, x - a.x1), Math.max(a.z0 - z, 0, z - a.z1)) < 12;
       for (const m of a.meshes) m.visible = !shut && !away && (near || !m.userData.small);
