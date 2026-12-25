@@ -42,8 +42,8 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
   function* until(ready, limit = Infinity, paused = () => false) { let t = 0; while (!ready()) { if (t > limit) return false; const dt = yield; t += dt * (1 - paused(dt)); } return true; }   // paused: true, false, or how much slower time goes
   function* turnTo(v, yaw) { for (let i = 0; i < 60; i++) { const d = Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw)); if (Math.abs(d) < 0.05) break; v.yaw += d * Math.min(1, (yield) * 9); } v.yaw = yaw; }
   function* walk(v, x, z, still = () => true) {
-    const path = nav.path(v.x, v.z, x, z, traffic.parked()) ?? [[x, z]];
-    let held = 0;
+    const path = nav.path(v.x, v.z, x, z, traffic.parked()) ?? nav.path(v.x, v.z, x, z) ?? [[x, z]];
+    let held = 0, polite = 0;
     for (const [tx, tz] of path.slice(path.length > 1 ? 1 : 0)) {
       for (;;) {
         const dx = tx - v.x, dz = tz - v.z, d = Math.hypot(dx, dz);
@@ -53,6 +53,9 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
         const step = Math.min(d, WALK * (v.pace ?? 1) * dt), nx = v.x + dx / d * step, nz = v.z + dz / d * step;
         const me = shift.player, close = Math.hypot(me.x - nx, me.z - nz) < 0.55 && Math.hypot(me.x - nx, me.z - nz) < Math.hypot(me.x - v.x, me.z - v.z);
         if ((close && held < 1.5) || (traffic.danger(nx, nz) && held < 4)) { held += dt; if (close && held > 1.4) v.say('Excuse me!', 2); continue; }
+        // A horse in the way: say excuse me, wait a moment, then squeeze past
+        const horse = shift.others.find(o => o.big && !o.gone && Math.hypot(o.x - nx, o.z - nz) < 0.7);
+        if (horse && polite < 2) { if (!polite) v.say(pick(horse.squeeze), 3); polite += dt; continue; } if (!horse) polite = 0;
         if (held > 0) held = close ? held : Math.max(0, held - dt);
         v.x = nx; v.z = nz; v.speed = WALK * (v.pace ?? 1);
         const want = Math.atan2(-dx, -dz); v.yaw += Math.atan2(Math.sin(want - v.yaw), Math.cos(want - v.yaw)) * Math.min(1, dt * 10);
@@ -294,7 +297,7 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
       }
       const lit = world.daylight.night > 0.3;
       for (const c of traffic.cars) c.mesh.userData.lamps.visible = lit && c.moving;
-      world.visitors = visitors.filter(v => !v.gone); if (stalker.guest) world.visitors.push(stalker.guest);
+      world.visitors = [...visitors, ...shift.others].filter(v => !v.gone); if (stalker.guest) world.visitors.push(stalker.guest);
     },
   };
   return shift;

@@ -33,7 +33,7 @@ export function makeRoads(scene, world, { traffic }) {
   const off = c => { c.on = c.moving = c.mesh.visible = false; c.solid.y0 = c.solid.y1 = -9; c.speed = 0; };
 
   const road = {
-    cars,
+    cars, others: [],   // others: whoever else may be crossing
     update(dt, player, night) {
       for (const c of cars) {
         if (c.lane !== undefined && !c.on) {
@@ -47,7 +47,7 @@ export function makeRoads(scene, world, { traffic }) {
         if (c.at !== undefined) {   // slow down for the bend ahead
           round.getTangentAt((c.at + 5 + c.speed) / total % 1, way); want = Math.max(4.5, want - Math.acos(Math.min(1, Math.max(-1, way.x * fx + way.z * fz))) * 9);
         }
-        const me = room(c, player, player.going), them = Math.min(...cars.map(o => o !== c && o.on !== false && (o.solid.y1 > 0) ? room(c, o, { x: -Math.sin(o.yaw) * o.speed, z: -Math.cos(o.yaw) * o.speed }) : Infinity));
+        const me = Math.min(room(c, player, player.going), ...road.others.filter(o => !o.gone).map(o => room(c, o))), them = Math.min(...cars.map(o => o !== c && o.on !== false && (o.solid.y1 > 0) ? room(c, o, { x: -Math.sin(o.yaw) * o.speed, z: -Math.cos(o.yaw) * o.speed }) : Infinity));
         want = Math.min(want, me, them);
         c.speed = Math.max(0, c.speed + Math.max(-15 * dt, Math.min(4 * dt, want - c.speed)));
         let x, z, yaw, next;

@@ -12,6 +12,7 @@ import { makeMenu } from './menu.js';
 import { makeSaves } from './saves.js';
 import { makeTrevor } from './trevor.js';
 import { makeRooster } from './rooster.js';
+import { makeArtex } from './artex.js';
 import { breakdowns } from '../data/breakdowns.js';
 import { buildWorld } from './world.js';
 import { makeSelf, makeMaker } from './maker.js';
@@ -67,11 +68,12 @@ async function start(hot) {
   if (shift.totals.served > 2) shift.skipLessons();
   shift.changed = () => screen.till(shift.totals, shift.trouble.text(), shift.closed);
   const { haunt, stalker } = shift;
+  let artex = null;   // the horse, made further down
   // ---- Your health, and the hot dog in your pocket ----
   let chewing = 0;
   const health = makeHealth({ $, notify: screen.notify, saved: saved?.health, ate: () => { slade.hold(makeItem(products.hotdog).mesh); chewing = 1.6; } });
   health.changed = () => haunt.changed();
-  haunt.pocket.push(...(saved?.pocket ?? []).filter(k => pocketItems[k])); haunt.changed = () => { shift.changed(); screen.pocket([...(health.dog ? ['hotdog'] : []), ...haunt.pocket], { ...pocketItems, hotdog: { name: `Hot dog +${Math.max(0, health.dog?.heal ?? 0)}` } }, k => { if (menu.open || stalker.held || fainting) return; if (k === 'hotdog') health.eat(); else (stalker.on ? stalker : haunt).use(k); }); };
+  haunt.pocket.push(...(saved?.pocket ?? []).filter(k => pocketItems[k])); haunt.changed = () => { shift.changed(); screen.pocket([...(health.dog ? ['hotdog'] : []), ...(artex?.state.bag ? ['pretzels'] : []), ...haunt.pocket], { ...pocketItems, pretzels: { name: `Pretzels x${artex?.state.bag}` }, hotdog: { name: `Hot dog +${Math.max(0, health.dog?.heal ?? 0)}` } }, k => { if (menu.open || stalker.held || fainting) return; if (k === 'hotdog') health.eat(); else if (k === 'pretzels') artex.feed(); else (stalker.on ? stalker : haunt).use(k); }); };
   shift.trouble.changed = () => shift.changed(); shift.changed();
   const photos = makePhotos(renderer);
   shift.onPerson = (c, person) => photos.take(c.look, person);
@@ -111,7 +113,7 @@ async function start(hot) {
     if (edge && !atEdge) screen.notify('This is as far as the map goes for now.', 'edge');
     atEdge = edge;
   }
-  const { traffic } = shift; traffic.extra = () => bike.ridden ? [] : [bike.box];
+  const { traffic } = shift; traffic.extra = () => [...(bike.ridden ? [] : [bike.box]), ...(artex?.boxes() ?? [])];
   function watchBike() {
     if (!bike.ridden) {
       if ([...traffic.cars, ...passing.cars].some(c => c.moving && bike.x > c.solid.x0 - 0.8 && bike.x < c.solid.x1 + 0.8 && bike.z > c.solid.z0 - 0.8 && bike.z < c.solid.z1 + 0.8)) { bike.goHome(); screen.notify('Your bike was in the way, so it went back to the ice machines.', 'bike'); }
@@ -145,6 +147,9 @@ async function start(hot) {
   // Rooster, who yells in the parking lot some days
   const rooster = makeRooster({ scene, shift, clock, health, saved: saved?.rooster });
 
+  // Artex, the miniature horse in the hay field
+  artex = makeArtex({ scene, world, shift, clock, health, roads: passing, player, notify: screen.notify, saved: saved?.artex }); artex.changed = () => haunt.changed();
+
   // What can be done from where the player stands
   const choice = () => {
     if (atWork() || bunker.pooling || stalker.held || fainting) return null;
@@ -155,7 +160,7 @@ async function start(hot) {
     if (stalker.near(player)) return { label: stalker.label(), act: stalker.flip };
     if (inArea(player)) return { label: shift.front() ? `${shift.front().asking ? 'Talk to' : 'Ring up'} ${shift.front().name}` : 'Use register', act: () => step(true) };
     if (filler.near(player)) return { label: `Fill ${filler.job.v.name}'s ${filler.job.tanks.length > 1 ? 'tanks' : 'tank'}`, act: () => { atCage(true); filler.show(); sound.tap(); } };
-    const first = trevor.choice(true) ?? rooster.choice(); if (first) return first;
+    const first = artex.choice() ?? trevor.choice(true) ?? rooster.choice(); if (first) return first;
     if (grill.near(player)) return { label: 'Make a hot dog', act: () => { atCage(true); grill.show(); sound.tap(); } };
     let best = null, near = 1.9;
     for (const v of shift.visitors) {
@@ -183,7 +188,7 @@ async function start(hot) {
 
   // ---- Saving. The game saves itself now and then, but never in the middle of a haunting: that would let you skip it ----
   const state = () => ({
-    slot: saves.slot, when: Date.now(), playing: document.body.classList.contains('playing'), shift: shift.save(), trevor: trevor.save(), rooster: rooster.save(), me: slade.choices, health: health.save(), closed: shift.closed,
+    slot: saves.slot, when: Date.now(), playing: document.body.classList.contains('playing'), shift: shift.save(), trevor: trevor.save(), rooster: rooster.save(), artex: artex.save(), me: slade.choices, health: health.save(), closed: shift.closed,
     bunker: bunker.memory.keep(), totals: shift.totals, clock: clock.save(), pocket: haunt.pocket, bike: { x: bike.x, y: bike.y - bike.lift, z: bike.z, yaw: bike.yaw },
     at: { ...(bunker.inside || player.script ? { x: hideout.secret.x + 1.2, z: hideout.secret.z } : { x: player.x, z: player.z }), yaw: player.yaw, pitch: player.pitch, facing: player.facing, view: player.view },
   });
@@ -203,6 +208,7 @@ async function start(hot) {
   const menu = makeMenu({ $, closed, saves, save, trevor, maker, clock, below: () => bunker.inside, shift, sound, fetchBike: () => { if (bunker.inside) return screen.notify('The bike will wait up there.', 'bike'); if (bike.ridden) getOff(); bike.goHome(); screen.notify('Your bike is back beside the ice machines.', 'bike'); } });
   haunt.changed();
   $('ouch').addEventListener('click', () => { menu.toggle(false); health.hurt(40, 'Just testing.', { alone: true, least: 1 }); });
+  $('horse').addEventListener('click', () => { menu.toggle(false); if (bunker.inside || stalker.on || haunt.on) return; artex.send(false); screen.notify('Artex is in the store.', 'artex'); });
   const act = () => { if (document.body.classList.contains('playing') && !menu.open) choice()?.act(); };
   $('act').addEventListener('click', act);
   addEventListener('keydown', e => { if (e.repeat) return; if (maker.open) { if (e.code === 'Escape') maker.escape(); return; } if (e.code === 'KeyE') act(); if (e.code === 'Escape' && bunker.pooling && !menu.open) bunker.den.pool.close(); else if (e.code === 'Escape' && mixer.open && !menu.open) atBar(false); else if (e.code === 'Escape' && filler.open && !menu.open) filler.leave(); else if (e.code === 'Escape' && grill.open && !menu.open) grill.leave(); else if (e.code === 'Escape' && register.open && !menu.open) step(false); else if ((e.code === 'Escape' || e.code === 'KeyP') && (menu.open || document.body.classList.contains('playing'))) menu.toggle(); });
@@ -280,7 +286,7 @@ async function start(hot) {
     if (bunker.inside && bunker.den.pool.camera(camera, menu.open ? 0 : dt, bunker.at) && bunker.pooling) slade.group.visible = false;
     shift.eyes = register.open || filler.open || grill.open || player.view === 'first' ? camera.position : null;
     // The store stands still while you are in the bunker. Through the periscope you still see cars go by
-    if (playing && !bunker.inside) { shift.update(dt, player); filler.update(dt, player); grill.update(dt, player); coin.update(dt); watchRoads(dt); trevor.update(dt); rooster.update(dt, player); watchBike(); } else if (playing && bunker.scope) passing.update(dt, { ...bunker.scope }, world.daylight.night > 0.3);
+    if (playing && !bunker.inside) { shift.update(dt, player); filler.update(dt, player); grill.update(dt, player); coin.update(dt); watchRoads(dt); trevor.update(dt); rooster.update(dt, player); artex.update(dt); watchBike(); } else if (playing && bunker.scope) passing.update(dt, { ...bunker.scope }, world.daylight.night > 0.3);
     if (!playing || !bike.ridden) sound.motor(null);
     // Indoors and away from the windows, shadows can wait
     if (world.daylight.set(clock.hour, player.z < -5 || world.shut || bunker.inside)) renderer.shadowMap.needsUpdate = true;
@@ -304,8 +310,8 @@ async function start(hot) {
   });
 
   window.claude?.hot?.snapshot?.(() => saves.leaving ? {} : state());
-  const ahead = () => { if (shift.prepare()) setTimeout(ahead, 140); else { trevor.prepare(); rooster.prepare(); } }; setTimeout(ahead, 400);
-  window.game = { scene, player, renderer, world, shift, register, camera, clock, sound, bike, slade, passing, bunker, buzz, mixer, menu, save, saves, trevor, rooster, maker, filler, health, grill, closed };
+  const ahead = () => { if (shift.prepare()) setTimeout(ahead, 140); else { trevor.prepare(); rooster.prepare(); artex.prepare(); } }; setTimeout(ahead, 400);
+  window.game = { scene, player, renderer, world, shift, register, camera, clock, sound, bike, slade, passing, bunker, buzz, mixer, menu, save, saves, trevor, rooster, artex, maker, filler, health, grill, closed };
 }
 
 const boot = data => start(data).catch(err => {
