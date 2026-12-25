@@ -227,7 +227,8 @@ async function start(hot) {
   $('game').addEventListener('pointerdown', e => register.tapAt(e.clientX, e.clientY, screen.place));
 
   // Sharpness drops by itself if the tablet can't keep up
-  let sharp = Math.min(devicePixelRatio || 1, 1.75);
+  const SHARP = Math.min(devicePixelRatio || 1, 1.75);
+  let sharp = SHARP, tries = 0, before = 0, held = 999;   // held: a speed that did not get better with less sharpness, like the 30 of battery saving
   let fov = 62;
   const resize = () => {
     renderer.setPixelRatio(sharp);
@@ -315,7 +316,9 @@ async function start(hot) {
       const fps = frames * 1000 / (now - since);
       shown = Math.round(fps); showFps();
       if (fps < 50) world.thin();
-      if (fps < 45 && sharp > 0.8) { sharp = Math.max(0.8, sharp * 0.85); resize(); }
+      if (tries && fps > before * 1.1) tries = 0;
+      if (tries >= 2) { held = fps; tries = 0; sharp = SHARP; resize(); }   // blurry and still not faster: then rather sharp
+      else if (fps < Math.min(45, held * 0.85) && sharp > 0.8) { if (!tries) before = fps; tries++; sharp = Math.max(0.8, sharp * 0.85); resize(); }
       frames = 0; since = now;
     }
   });

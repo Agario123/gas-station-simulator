@@ -1,4 +1,5 @@
 // The register screen: scan, check IDs, set pumps, take the money.
+import { scale } from './scale.js';
 import { sound } from './sound.js';
 
 const money = c => (c < 0 ? '-$' : '$') + (Math.abs(c) / 100).toFixed(2);
@@ -225,11 +226,11 @@ export function makeRegister({ photo, coin, shift, panel, tags, notify, close })
       const box = panel.getBoundingClientRect(), right = box.left > 100 ? box.left : innerWidth;
       const all = [...tags.children].reverse().map(b => {
         const l = lines()[+b.dataset.arg], q = l.mesh.position;
-        return { b, w: b.offsetWidth, ...place({ x: q.x, y: q.y + tall[l.shape], z: q.z }) };
+        return { b, w: b.offsetWidth * scale.ui, ...place({ x: q.x, y: q.y + tall[l.shape], z: q.z }) };
       }).sort((m, n) => m.x - n.x);
       let edge = 0; for (const t of all) { t.x = Math.max(t.x, edge + t.w / 2 + 6); edge = t.x + t.w / 2; }
       edge = right; for (const t of all.reverse()) { t.x = Math.min(t.x, edge - t.w / 2 - 6); edge = t.x - t.w / 2; }
-      for (const t of all) t.b.style.transform = `translate(${t.x.toFixed(1)}px,${t.y.toFixed(1)}px) translate(-50%,-108%)`;
+      for (const t of all) t.b.style.transform = `translate(${(t.x / scale.ui).toFixed(1)}px,${(t.y / scale.ui).toFixed(1)}px) translate(-50%,-108%)`;
     },
   };
 }

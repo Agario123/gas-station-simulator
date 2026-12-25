@@ -1,7 +1,9 @@
 // Touch: left side is a joystick, right side looks around. Keyboard and mouse work too.
+import { scale } from './scale.js';
+
 export function makeInput(surface, stick, knob, jumpButton, sprintButton, trickButton) {
   const move = { x: 0, y: 0 }, look = { x: 0, y: 0 }, keys = new Set();
-  const REACH = 62;
+  const reach = () => Math.max(44, 62 * scale.ui);   // how far the thumb goes for full speed
   let stunt = false, grip = null, hop = false, hold = null, dash = false, idle = 0;   // jump was pressed, the sprint button is on, seconds standing still
   const setDash = on => { dash = on; sprintButton.setAttribute('aria-pressed', on); };
   const live = () => { const { classList } = document.body; return classList.contains('playing') && !classList.contains('working') && !classList.contains('pooling') && !classList.contains('paused'); };
@@ -22,7 +24,7 @@ export function makeInput(surface, stick, knob, jumpButton, sprintButton, trickB
     if (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 && !api.free) {
       if (moveId !== null) return;
       moveId = e.pointerId; cx = e.clientX; cy = e.clientY;
-      stick.style.left = cx + 'px'; stick.style.top = cy + 'px'; stick.style.bottom = 'auto';
+      stick.style.left = cx / scale.ui + 'px'; stick.style.top = cy / scale.ui + 'px'; stick.style.bottom = 'auto';
       stick.classList.add('on');
     } else {
       if (lookId !== null) return;
@@ -33,9 +35,9 @@ export function makeInput(surface, stick, knob, jumpButton, sprintButton, trickB
   surface.addEventListener('pointermove', e => {
     if (e.pointerId === moveId) {
       let dx = e.clientX - cx, dy = e.clientY - cy;
-      const far = Math.hypot(dx, dy), k = far > REACH ? REACH / far : 1;
+      const REACH = reach(), far = Math.hypot(dx, dy), k = far > REACH ? REACH / far : 1;
       dx *= k; dy *= k;
-      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      knob.style.transform = `translate(${dx / REACH * 62}px,${dy / REACH * 62}px)`;
       const push = Math.min(1, far / REACH), live = push < 0.12 ? 0 : 1 / REACH;
       move.x = dx * live; move.y = dy * live;
     } else if (e.pointerId === lookId) {

@@ -1,5 +1,6 @@
 // Words on top of the 3D view: notes, speech bubbles, the action button and the money count.
 import * as THREE from './three.js';
+import { scale } from './scale.js';
 
 export function makeScreen({ $, camera }) {
   const at = new THREE.Vector3(), notes = new Map(), bubbles = new Map();
@@ -33,7 +34,7 @@ export function makeScreen({ $, camera }) {
         if (!el) { el = document.createElement('div'); el.className = 'bubble'; $('bubbles').append(el); bubbles.set(v, el); }
         el.hidden = false;
         if (el.said !== v.words) { el.said = v.words; el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = v.name; el.lastChild.textContent = v.words; }
-        el.style.transform = `translate(${Math.max(125, Math.min(innerWidth - 125, p.x)).toFixed(1)}px,${Math.max(150, p.y).toFixed(1)}px) translate(-50%,-100%)`;
+        const k = scale.ui, half = 125 * scale.text; el.style.transform = `translate(${(Math.max(half, Math.min(innerWidth - half, p.x)) / k).toFixed(1)}px,${(Math.max(150 * k, p.y) / k).toFixed(1)}px) translate(-50%,-100%)`;
       }
     },
   };
