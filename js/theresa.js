@@ -1,4 +1,4 @@
-// Grandma Theresa: her days in the field with Artex, her rare trips to the store, what she has heard about you, and her side missions.
+// Grandma Theresa: her days at the barn with Artex, her rare trips to the store, what she has heard about you, and her side missions.
 // Riding Artex is in artex.js. Words and numbers are in data/theresa.js.
 import * as THREE from './three.js';
 import { merged } from './models.js';
@@ -35,11 +35,11 @@ export function makeTheresa({ me, scene, world, shift, clock, health, artex, pla
   };
   shift.gift = v => !(v.kind || tonight()) ? null : () => { v.say([v.kind && cookies(), tonight() && state.warned !== clock.day && item()].filter(Boolean).join(' ') || me.thanks, 7); };
 
-  // ---- In the field ----
-  const F = horse.field, G = { c: me, name: me.name, person: null, x: -33, y: -0.03, z: -70, yaw: 0, speed: 0, hand: 1, gone: true, words: '', until: 0, spoke: -9, loud: 13, clock: () => shift.time, say(words, s = 6) { G.words = words; G.spoke = shift.time; G.until = shift.time + s; } };
+  // ---- At the barn ----
+  const G = { c: me, name: me.name, person: null, x: -148, y: -0.03, z: -219, yaw: 0, speed: 0, hand: 1, gone: true, words: '', until: 0, spoke: -9, loud: 13, clock: () => shift.time, say(words, s = 6) { G.words = words; G.spoke = shift.time; G.until = shift.time + s; } };
   const mine = c => Math.abs((c.x0 + c.x1) / 2 - artex.guest.x) < 0.02 && Math.abs((c.z0 + c.z1) / 2 - artex.guest.z) < 0.02;   // Artex himself
   const open = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(a.x - b.x, a.z - b.z) / 0.4)); for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (world.colliders.some(c => !mine(c) && c.y1 > 0.4 && c.y0 < 1 && x > c.x0 - 0.3 && x < c.x1 + 0.3 && z > c.z0 - 0.3 && z < c.z1 + 0.3)) return false; } return true; };
-  const hens = makeHens({ scene, field: F, open }), far = p => Math.hypot(p.x - player.x, p.z - player.z);
+  const hens = makeHens({ scene, field: horse.home.yard, open }), far = p => Math.hypot(p.x - player.x, p.z - player.z);
   const aim = p => Math.abs(wrap(Math.atan2(player.x - p.x, player.z - p.z) - player.yaw));   // how far you look past something
   const count = {}; let hatOn = null, bucket = null, shown = null, ready = false, side = 1;
   const next = (l, k) => { count[k] = (count[k] ?? -1) + 1; return l[count[k] % l.length]; };
@@ -82,7 +82,7 @@ export function makeTheresa({ me, scene, world, shift, clock, health, artex, pla
     put(x, z) { for (let i = 0; i < 25; i++) { const p = { x: x + Math.cos(i * 2.4) * i * 0.12, z: z + Math.sin(i * 2.4) * i * 0.12 }; if (open(p, p) && Math.hypot(p.x - artex.guest.x, p.z - artex.guest.z) > 0.8) { G.x = p.x; G.z = p.z; return; } } G.x = x; G.z = z; },
     get person() { return G.person; }, me,
     // For testing: the next mission right away, or the bucket back without waiting a day
-    skip() { const c = state.chore; if (c?.stage === 'left') { c.day = -1; return 'The bucket is back behind the store, once you are not looking.'; } if (c) return 'You still have a job from Theresa: ' + chores[c.key].chip[c.stage].replace('{n}', c.got).replace('{m}', c.total) + '.'; state.choreFrom = 0; return 'Theresa has a job for you. She is in the hay field with Artex.'; },
+    skip() { const c = state.chore; if (c?.stage === 'left') { c.day = -1; return 'The bucket is back behind the store, once you are not looking.'; } if (c) return 'You still have a job from Theresa: ' + chores[c.key].chip[c.stage].replace('{n}', c.got).replace('{m}', c.total) + '.'; state.choreFrom = 0; return 'Theresa has a job for you. She is at the barn with Artex.'; },
     prepare() { if (!G.person) G.person = shift.personFor(me); },
     choice() {
       const c = state.chore; if (player.bike) return null;

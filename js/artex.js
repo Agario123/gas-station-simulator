@@ -1,4 +1,4 @@
-// What Artex does: wanders the hay field, eats, bites, and now and then turns up in the store. Words and numbers are in data/artex.js.
+// What Artex does: wanders around the barn, eats, bites, and now and then turns up in the store. Words and numbers are in data/artex.js.
 import { makeHorse } from './horse.js';
 import { sound } from './sound.js';
 import { artex as who } from '../data/artex.js';
@@ -8,7 +8,7 @@ const pick = l => l[Math.floor(Math.random() * l.length)], between = (a, b) => a
 export function makeArtex({ scene, world, shift, clock, health, roads, player, notify, saved }) {
   const { nav, traffic, stalker, haunt, totals } = shift, { store, words } = who;
   const state = { met: false, trust: 0, day: 0, fed: 0, bag: 0, good: 0, pushed: 0, due: Math.max(store.first, clock.day + (clock.hour > store.hours[1] ? 1 : 0)), out: 0, ...saved };
-  const v = { name: who.name, big: true, squeeze: who.squeeze, x: -34, y: 0, z: -72, yaw: 2, speed: 0, gone: true }, solid = { x0: 0, x1: 0, z0: 0, z1: 0, y0: -9, y1: -9 }; world.colliders.push(solid); shift.others.push(v); roads.others.push(v);
+  const v = { name: who.name, big: true, squeeze: who.squeeze, x: -150, y: 0, z: -219, yaw: 2, speed: 0, gone: true }, solid = { x0: 0, x1: 0, z0: 0, z1: 0, y0: -9, y1: -9 }; world.colliders.push(solid); shift.others.push(v); roads.others.push(v);
   let horse = null, life = null, where = 'field', sitting = false, credit = 0, grazing = false, chew = 0, warn = 0, target = null, snap = 0, rest = 3, idle = 0, told = false, eaten = 0, munch = 0, follow = 0, met = new Set(), leaving = false, rider = null, waved = false, go2 = false, pace = who.pace;
   const lines = {}, say = (key, tag = 'artex') => { const l = [].concat(words[key]); lines[key] = (lines[key] ?? -1) + 1; notify(l[lines[key] % l.length], tag); };
   const front = (d = 0.72) => ({ x: v.x - Math.sin(v.yaw) * d, z: v.z - Math.cos(v.yaw) * d }), off = (q, p = v) => Math.hypot(q.x - p.x, q.z - p.z);
@@ -39,7 +39,16 @@ export function makeArtex({ scene, world, shift, clock, health, roads, player, n
   }
   const open = (a, b) => { const n = Math.ceil(off(a, b) / 0.5); for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (world.colliders.some(c => c !== solid && c.y1 > 0.4 && c.y0 < 1 && x > c.x0 - 0.75 && x < c.x1 + 0.75 && z > c.z0 - 0.75 && z < c.z1 + 0.75)) return false; } return true; };
   const inField = (p, pad = 0) => p.x > who.field.x0 - pad && p.x < who.field.x1 + pad && p.z > who.field.z0 - pad && p.z < who.field.z1 + pad;
-  function* roam() { for (let i = 0; i < 12; i++) { const to = { x: clamp(v.x + between(-14, 14), who.field.x0, who.field.x1), z: clamp(v.z + between(-12, 12), who.field.z0, who.field.z1) }; if (off(to) > 3 && open(v, to)) { yield* step(to.x, to.z); return; } } }
+  // Yard 0, aisle 1, pasture 2. Between them he goes through the big doors
+  const { home } = who, spots = [home.yard, home.aisle, home.pasture], part = z => z > home.aisle.z1 + 3 ? 0 : z < home.aisle.z0 - 3 ? 2 : 1;
+  const door = (a, b) => { const n = Math.min(a, b), l = [[home.middle, home.out[n]], [home.middle, n ? home.aisle.z0 : home.aisle.z1]]; return a < b === (n === 0) ? l : l.reverse(); };
+  function* roam() {
+    const night = clock.hour > 21 || clock.hour < 6, [y, a] = night ? home.night : home.share, r = Math.random(), from = part(v.z), want = r < y ? 0 : r < y + a ? 1 : 2, legs = [];
+    if (want !== from) { for (let k = from; k !== want; k += Math.sign(want - from)) legs.push(...door(k, k + Math.sign(want - from))); if (from !== 1 && !open(v, { x: legs[0][0], z: legs[0][1] })) legs.length = 0; }
+    const box = spots[legs.length ? want : from], start = legs.length ? { x: legs.at(-1)[0], z: legs.at(-1)[1] } : v;
+    for (const [x, z] of legs) yield* step(x, z);
+    for (let i = 0; i < 14; i++) { const to = { x: clamp(start.x + between(-14, 14), box.x0, box.x1), z: clamp(start.z + between(-12, 12), box.z0, box.z1) }; if (off(to) > 2.5 && open(v, to)) { yield* step(to.x, to.z); return; } }
+  }
   // Now and then she gets on, and they go around the field together
   function* outing(k) {
     rider = { person: k.person, c: k.me }; Object.assign(saddle, { person: k.person, c: k.me }); pace = who.ridden; waved = false;
@@ -71,7 +80,8 @@ export function makeArtex({ scene, world, shift, clock, health, roads, player, n
   // Grandma Theresa's ride: from the field to a pump, waiting there, and home again
   function* trip(p, arrived, car) {
     const lane = traffic.lane(p); pace = who.ridden;
-    if (far2(store.way[0]) > 25 && !inView(...store.way[0])) [v.x, v.z] = store.way[0]; else { for (const q of [...store.way].reverse().slice(1)) yield* step(...q); }
+    const from = store.way.findIndex(q => far2(q) > 25 && !inView(...q) || far2(q) > 135), n = from < 0 ? store.way.length - 1 : from; if (from >= 0) [v.x, v.z] = store.way[n];   // the first part of the trip nobody sees
+    for (const q of store.way.slice(0, n).reverse()) yield* step(...q);
     yield* step(...store.from); yield* walk(p.x, lane); yield* step(p.x, lane);
     for (let t = 0; t < 1.6; t += yield) v.yaw += clamp(wrap(Math.PI / 2 - v.yaw), -0.05, 0.05);
     where = 'parked'; if (rider) rider.person.group.visible = false; rider = null; pace = who.pace; arrived();
@@ -92,7 +102,7 @@ export function makeArtex({ scene, world, shift, clock, health, roads, player, n
     },
   };
   shift.mount = mount;
-  const goHome = () => { const home = !!rider; if (rider) rider.person.group.visible = false; rider = null; saddle.gone = true; pace = who.pace; where = 'field'; sitting = leaving = false; follow = credit = eaten = 0; told = false; met.clear(); Object.assign(v, inField(v) ? {} : { x: -36, z: -66, yaw: between(0, 6) }); if (home) api.keeper?.put(v.x + 1.1, v.z); life = field(); life.next(); };
+  const goHome = () => { const home = !!rider; if (rider) rider.person.group.visible = false; rider = null; saddle.gone = true; pace = who.pace; where = 'field'; sitting = leaving = false; follow = credit = eaten = 0; told = false; met.clear(); Object.assign(v, inField(v) ? {} : { x: -152, z: -219, yaw: between(0, 6) }); if (home) api.keeper?.put(v.x + 1.1, v.z); life = field(); life.next(); };
   const send = walkIn => { where = walkIn ? 'coming' : 'store'; grazing = sitting = leaving = told = false; follow = warn = snap = eaten = credit = 0; munch = store.eats.every; met.clear(); if (rider) { rider = null; saddle.gone = true; pace = who.pace; } if (!walkIn) { [v.x, v.z] = store.spot; v.yaw = store.yaw; } life = visit(walkIn); life.next(); };
   const near = () => { const dx = Math.max(solid.x0 - player.x, 0, player.x - solid.x1), dz = Math.max(solid.z0 - player.z, 0, player.z - solid.z1); return !v.gone && Math.hypot(dx, dz) < 1.05 && Math.abs(player.y - v.y) < 1.1; };
   const threaten = at => { if (warn > 0 || snap > 0) return; target = at; warn = who.bite.warning; sound.snort(); };
@@ -129,7 +139,7 @@ export function makeArtex({ scene, world, shift, clock, health, roads, player, n
         if (idle > 6 && back) send(false); else if (idle > store.patience && !inView(...store.from) && !blocked(...store.from)) send(true);
         if (where !== 'field') idle = 0;
       }
-      if (where !== 'field' && where !== 'ridden' && where !== 'parked' && (where === 'home' || !quiet || shift.away) && far > (where === 'home' ? 28 : 9) && !inView(v.x, v.z)) { if (where !== 'home') state.due = clock.day + 1; goHome(); }
+      if (where !== 'field' && where !== 'ridden' && where !== 'parked' && (where === 'home' || !quiet || shift.away) && (far > (where === 'home' ? 28 : 9) && !inView(v.x, v.z) || where === 'home' && far > 140)) { if (where !== 'home') state.due = clock.day + 1; goHome(); }
       if (where === 'field' && far > 190) { horse.group.visible = false; return; }
       v.speed = 0; follow = Math.max(0, follow - dt); chew = Math.max(0, chew - dt); rest -= dt;
       if (life.next(dt).done) goHome();

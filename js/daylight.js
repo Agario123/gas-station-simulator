@@ -27,6 +27,7 @@ export const shared = {
   uCloud: { value: new THREE.Color(1, 1, 1) },
   uLamp: { value: 0 },                            // 0 off, 1 on
   uBox: { value: new THREE.Vector4() },           // the store: x0, x1, z0, z1
+  uBarn: { value: new THREE.Vector4(9e3, 9e3, 9e3, 9e3) }, uGable: { value: new THREE.Vector4(1, 1, 1, 1) },   // Theresa's barn: x0, x1, z0, z1, and eave, roof slope, half the aisle, distance between lanterns
   uDoor: { value: new THREE.Vector4() },          // the alcove cut out of it: middle x, half width, depth, slant
   uLamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) },
   uPower: { value: new Array(LAMPS).fill(0) }, uOn: { value: new Array(LAMPS).fill(1) },   // on: 0 when these lamps have failed
@@ -94,6 +95,7 @@ export function denMaterial() {
 const GLSL = `varying vec3 vSpot; uniform vec3 uOut, uCloud, uIn; uniform float uLamp, uBulb, uCold, uRide; uniform vec4 uBeam; uniform vec3 uFrost; uniform vec4 uCorner, uPane, uBox, uDoor, uLamps[${LAMPS}]; uniform float uPower[${LAMPS}], uOn[${LAMPS}];
 ${DENLIGHT}
 // The bunker is far off to the side and has its own pools of warm light
+uniform vec4 uBarn, uGable;
 bool below(vec3 p) { return p.x > 1500.0; }
 vec3 cozy(vec3 p) { return den(p, normalize(cross(dFdx(p), dFdy(p)))); }
 bool indoors(vec3 p) { return p.x > uBox.x && p.x < uBox.y && p.z > uBox.z && p.z < uBox.w && p.y < 3.25 && !(p.z > uBox.w - uDoor.z && abs(p.x - uDoor.x) < uDoor.y + (p.z - uBox.w + uDoor.z) * uDoor.w); }
@@ -106,9 +108,17 @@ float frost(vec3 p) {
 }
 // Lamps and lit signs that belong to a part of the lot whose lights have failed
 float alive(vec3 p) { float on = 1.0; if (p.y < 8.0) for (int i = 0; i < ${LAMPS}; i++) { vec2 d = abs(p.xz - uLamps[i].xy) - uLamps[i].zw; if (max(d.x, d.y) < 0.75) on = min(on, uOn[i]); } return on; }
+// The barn is dim: daylight falls in at both ends, and old lanterns hang along the middle
+bool barn(vec3 p) { return p.x > uBarn.x && p.x < uBarn.y && p.z > uBarn.z && p.z < uBarn.w && p.y < uGable.x + min(p.x - uBarn.x, uBarn.y - p.x) * uGable.y; }
+vec3 barnTone(vec3 p) {
+  float side = abs(p.x - 0.5 * (uBarn.x + uBarn.y)), deep = min(p.z - uBarn.z, uBarn.w - p.z), stall = max(side - uGable.z, 0.0), along = mod(p.z - uBarn.z, uGable.w) - 0.5 * uGable.w;
+  float day = 0.16 + 0.75 * exp(-deep / 4.5 - stall * 0.35), lamp = 1.0 / (1.0 + 0.2 * (along * along + side * side + (p.y - 2.8) * (p.y - 2.8)) + stall * 0.5);
+  return min(vec3(1.0), uOut * day + vec3(1.0, 0.74, 0.45) * 0.85 * lamp);
+}
 vec3 dayTone(vec3 p) {
   if (below(p)) return cozy(p);
   if (indoors(p)) return uIn * frost(p);
+  if (barn(p)) return barnTone(p);
   if (uLamp < 0.01) return uOut;
   float lit = 0.0;
   for (int i = 0; i < ${LAMPS}; i++) { vec2 d = max(abs(p.xz - uLamps[i].xy) - uLamps[i].zw, 0.0); lit += uPower[i] * uOn[i] * exp(-dot(d, d) / 11.0); }
@@ -143,7 +153,7 @@ export function dayMaterial(material, kind = 'lit', name = '', more) {
     s.vertexShader = 'varying vec3 vSpot;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vSpot = (modelMatrix * vec4(transformed, 1.0)).xyz${kind === 'lit' ? ' + normalize(mat3(modelMatrix) * objectNormal) * 0.2' : ''};`);
     s.fragmentShader = s.fragmentShader.replace('void main() {', GLSL + '\nvoid main() {').replace('#include <opaque_fragment>', {
-      lit: 'outgoingLight += reflectedLight.indirectDiffuse * (dayTone(vSpot) - 1.0); if (indoors(vSpot)) outgoingLight -= reflectedLight.directDiffuse * 0.75; else if (below(vSpot)) outgoingLight -= reflectedLight.directDiffuse;',   // sunbeams are soft indoors
+      lit: 'outgoingLight += reflectedLight.indirectDiffuse * (dayTone(vSpot) - 1.0); if (indoors(vSpot)) outgoingLight -= reflectedLight.directDiffuse * 0.75; else if (below(vSpot) || barn(vSpot)) outgoingLight -= reflectedLight.directDiffuse;',   // sunbeams are soft indoors
       sign: 'if (vSpot.y < 2.9) outgoingLight *= dayTone(vSpot); else outgoingLight *= mix(uOut, vec3(1.0), alive(vSpot));',
       glow: 'if (vSpot.y > 20.0) outgoingLight *= uCloud; else if (indoors(vSpot)) outgoingLight *= uBulb * frost(vSpot); else outgoingLight *= 0.1 + 0.9 * alive(vSpot);',
     }[kind] + '\n#include <opaque_fragment>');

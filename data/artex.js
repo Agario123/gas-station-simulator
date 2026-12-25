@@ -1,12 +1,14 @@
-// ARTEX. A miniature black horse. Old, stubborn, and he bites. He lives in the hay field behind the store.
+// ARTEX. A miniature black horse. Old, stubborn, and he bites. He lives in and around Theresa's barn, far behind the store.
 // Everyone in town treats him like an important local businessman.
 export const artex = {
   name: 'Artex',
   colors: { coat: '#2b272c', shade: '#211e23', mane: '#17151a', gray: '#8b8587', hoof: '#4d463f' },
   ridden: 1.15,                       // with Grandma Theresa on his back. He would deny it
   pace: 0.75,                         // meters a second. He has no other speed
-  field: { x0: -60, x1: -9, z0: -95, z1: -61 },
-  rides: 0.3,                         // how often Grandma Theresa gets on for a round of the field
+  // Where he lives. The yard in front of the barn, the aisle through it, and the pasture behind it. He walks through the barn on the line x = middle
+  field: { x0: -166, x1: -131, z0: -301, z1: -201 },
+  home: { middle: -150, yard: { x0: -163, x1: -134, z0: -226, z1: -205 }, aisle: { x0: -150.7, x1: -149.3, z0: -267, z1: -233 }, pasture: { x0: -165, x1: -135, z0: -299, z1: -274 }, out: [-227.4, -272.6], share: [0.42, 0.33], night: [0.12, 0.76] },   // share: how much of the time in the yard and the aisle, the rest in the pasture
+  rides: 0.3,                         // how often Grandma Theresa gets on for a round of the place
   graze: [9, 26],                     // real seconds before he bothers to move again
   // ---- Biting. First his ears go flat. That is your warning ----
   bite: { hurts: 5, warning: 0.95, reach: 0.95, rest: 9, chance: 0.42, tame: 0.02 },   // chance: per second while you stand in front of his face. tame: the same, once he trusts you
@@ -20,7 +22,7 @@ export const artex = {
     first: 2, again: [2, 4],          // the first day he can do it, and how many days until the next time
     hours: [8, 22], patience: 75,     // if you stay inside this many seconds he just walks in while you watch
     spot: [9.15, -3.75], yaw: Math.PI, rack: [9.75, -3.0], door: [7, 1.6], hall: [7, -3.3], from: [20.5, -10.4],
-    way: [[20.5, -23], [-36, -28], [-36, -62]],   // the walk home
+    way: [[20.5, -23], [-40, -25], [-100, -26], [-157, -31], [-157, -140], [-157, -200], [-150, -218]],   // the walk home
     step: [1.7, 2.5],                 // how far he walks for one pretzel
     eats: { every: 16, cost: 250, most: 6 },   // what he eats while you do nothing. After that he is full and leaves
     reward: 1000,
@@ -43,7 +45,7 @@ export const artex = {
     pet: ['Artex allows it.', 'He leans on you. He is heavier than he looks.', 'You pet him. A little dust comes off.', 'He closes his eyes. This never happened.'],
     follow: 'Artex is walking the same way as you. This was his idea.',
     none: 'He smells your empty hands and is not impressed. The pretzels are on the chip rack in the store.',
-    away: 'Those are for Artex. He is probably in the hay field behind the store.',
+    away: 'Those are for Artex. He is probably at the barn, far behind the store.',
   },
   // Customers in the store with him
   locals: ['Morning, Artex.', 'Is he in line?', "After you, sir.", 'Does he work here now?', "I'll come back when he's done.", 'He sold me my house.', 'Last time he only bought gum.', 'He looks tired. Business must be good.'],

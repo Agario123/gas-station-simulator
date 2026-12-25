@@ -20,7 +20,7 @@ function makeHen(coat) {
 
 export function makeHens({ scene, field, open }) {
   const hens = [];
-  const spawn = near => { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, r = 3 + Math.random() * (near ? 6 : 16), p = { x: (near?.x ?? (field.x0 + field.x1) / 2) + Math.cos(a) * r, z: (near?.z ?? (field.z0 + field.z1) / 2) + Math.sin(a) * r }; if (inside(p) && open(p, p)) return p; } return { x: -34, z: -78 }; };
+  const spawn = near => { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, r = 3 + Math.random() * (near ? 6 : 16), p = { x: (near?.x ?? (field.x0 + field.x1) / 2) + Math.cos(a) * r, z: (near?.z ?? (field.z0 + field.z1) / 2) + Math.sin(a) * r }; if (inside(p) && open(p, p)) return p; } return { x: (field.x0 + field.x1) / 2, z: (field.z0 + field.z1) / 2 }; };
   const inside = p => p.x > field.x0 && p.x < field.x1 && p.z > field.z0 && p.z < field.z1;
   const api = {
     hens,

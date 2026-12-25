@@ -16,7 +16,7 @@ function paintMap(layout, roads) {
     if (t.kind === 'field') rect(t, t.color === '#949850' ? '#ff0' : '#000', 0);   // red: grass, green on top: dry pasture
     if (t.kind === 'highway' || t.kind === 'ground' && t.color !== 'grass') rect(t, '#000');
     if (t.kind === 'flat' && t.points) { g.fillStyle = g.strokeStyle = '#000'; g.lineWidth = 0.6; g.beginPath(); t.points.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.closePath(); g.fill(); g.stroke(); }
-    if (t.kind === 'corn') rect(t, '#000');
+    if (t.kind === 'corn' || t.kind === 'horsebarn') rect(t, '#000');
     if (t.kind === 'pond') { g.fillStyle = '#000'; g.beginPath(); shoreline(t, 1).forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.fill(); }
     if (t.kind === 'road' || t.kind === 'dirtroad') { const line = new THREE.CatmullRomCurve3(t.points.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'); g.strokeStyle = '#000'; g.lineWidth = t.w + 0.5; g.beginPath(); line.getPoints(240).forEach((p, i) => i ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z)); g.stroke(); if (t.kind === 'dirtroad') { g.strokeStyle = '#f00'; g.lineWidth = 0.9; g.stroke(); } }
   }

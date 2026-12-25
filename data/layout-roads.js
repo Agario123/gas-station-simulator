@@ -13,6 +13,7 @@ const row = (from, to, step) => Array.from({ length: Math.floor((to - from) / st
 
 export const roadLayout = {
   // How far you can go. The land and the highway keep going into the haze after that
+  wrecks: back.wrecks,
   limits: { minX: -236, maxX: 236, minZ: back.edge, maxZ: 64 },
   // Out of this box you are away from the store, and no new customers come until you are back
   nearStore: { x0: -75, x1: 75, z0: -45, z1: 62 },

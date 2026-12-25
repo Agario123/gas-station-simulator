@@ -148,7 +148,7 @@ async function start(hot) {
   // Rooster, who yells in the parking lot some days
   const rooster = makeRooster({ scene, shift, clock, health, saved: saved?.rooster });
 
-  // Artex, the miniature horse in the hay field
+  // Artex, the miniature horse at the barn
   artex = makeArtex({ scene, world, shift, clock, health, roads: passing, player, notify: screen.notify, saved: saved?.artex }); artex.changed = () => haunt.changed();
   const theresa = makeTheresa({ me: characters.theresa, scene, world, shift, clock, health, artex, player, slade, notify: screen.notify, chip: $('chore') });
 
@@ -210,6 +210,7 @@ async function start(hot) {
   const menu = makeMenu({ $, closed, saves, save, trevor, maker, clock, below: () => bunker.inside, shift, sound, fetchBike: () => { if (bunker.inside) return screen.notify('The bike will wait up there.', 'bike'); if (bike.ridden) getOff(); bike.goHome(); screen.notify('Your bike is back beside the ice machines.', 'bike'); } });
   haunt.changed();
   $('ouch').addEventListener('click', () => { menu.toggle(false); health.hurt(40, 'Just testing.', { alone: true, least: 1 }); });
+  $('gobarn').addEventListener('click', () => { menu.toggle(false); if (bunker.inside || player.bike) return screen.notify('Climb out or get off the bike first.', 'chore'); Object.assign(player, { x: -150, z: -207, y: 0, yaw: 0 }); });
   $('mission').addEventListener('click', () => { menu.toggle(false); screen.notify(theresa.skip(), 'chore'); });
   $('theresa').addEventListener('click', () => { menu.toggle(false); if (bunker.inside || shift.closed) return screen.notify('The station has to be open, and you have to be near it.', 'artex'); shift.skipLessons(); shift.expected = characters.theresa; screen.notify('Grandma Theresa will come by soon.', 'artex'); });
   $('horse').addEventListener('click', () => { menu.toggle(false); if (bunker.inside || stalker.on || haunt.on) return; artex.send(false); screen.notify('Artex is in the store.', 'artex'); });
