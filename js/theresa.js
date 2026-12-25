@@ -5,16 +5,17 @@ import { merged } from './models.js';
 import { sound } from './sound.js';
 import { makeHens } from './hens.js';
 import { theresa as who } from '../data/theresa.js';
+import { repairs } from '../data/repairs.js';
 import { artex as horse } from '../data/artex.js';
 
 const pick = l => l[Math.floor(Math.random() * l.length)], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const makeHat = () => merged(b => { b.add(new THREE.CylinderGeometry(0.105, 0.225, 0.045, 22), '#8d9091', 'solid'); b.add(new THREE.SphereGeometry(0.108, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.85, 1).translate(0, 0.012, 0), '#9a9d9e', 'solid'); });
 const makeBucket = full => { const g = new THREE.Group(); g.add(merged(b => { b.add(new THREE.CylinderGeometry(0.15, 0.115, 0.26, 16, 1, true).translate(0, 0.13, 0), '#9aa4a8', 'solid'); b.add(new THREE.CylinderGeometry(0.115, 0.115, 0.01, 16).translate(0, 0.01, 0), '#7f888c', 'solid'); b.add(new THREE.TorusGeometry(0.15, 0.008, 5, 18).rotateX(Math.PI / 2).translate(0, 0.26, 0), '#c4cbce', 'solid'); if (full) for (let i = 0; i < 9; i++) b.add(new THREE.SphereGeometry(0.045, 7, 5).translate(Math.cos(i * 2.4) * 0.07, 0.235 + (i % 3) * 0.02, Math.sin(i * 2.4) * 0.07), ['#b5452f', '#d98b3a', '#7d9a3f'][i % 3], 'solid'); })); return g; };
 
-export function makeTheresa({ me, scene, world, shift, clock, health, artex, player, slade, notify, chip }) {
+export function makeTheresa({ me, scene, world, shift, clock, health, artex, player, slade, notify, chip, mender }) {
   const { state } = artex, { haunt, stalker, totals } = shift, { chores } = who, roll = n => { const x = Math.sin((clock.day + 3) * 91.7 + n * 47.3) * 9999; return x - Math.floor(x); };   // the same answer all day long
   const tonight = () => stalker.omen() ? 'antlered' : haunt.omen() ? 'coldone' : null;
-  Object.assign(state, { chore: null, choreFrom: 0, did: {}, hens: 0, warned: 0, known: false, ...state }); me.riding = who.riding;
+  Object.assign(state, { chore: null, choreFrom: 0, did: {}, hens: 0, fixed: {}, lastfix: null, warned: 0, known: false, ...state }); me.riding = who.riding;
   let hat = null;   // the one on her back
 
   const dress = shift.onPerson;
@@ -49,11 +50,18 @@ export function makeTheresa({ me, scene, world, shift, clock, health, artex, pla
   function setup() {
     const c = state.chore; hatOn?.removeFromParent(); hatOn = null; bucket?.removeFromParent(); bucket = null;
     if (c?.key === 'hat' && c.stage === 'look' && artex.horse) { hatOn = makeHat(); hatOn.scale.setScalar(0.92); hatOn.position.set(0, 0.115, -0.015); hatOn.rotation.set(-0.12, 0, 0.1); artex.horse.head.add(hatOn); }
+    mender.set(c?.stage === 'mend' ? c.job : null, mended);
     if (c?.key === 'hens') hens.set(c.left, null, c.stage === 'catch'); else hens.set(state.hens, G, false);
     if (c?.key === 'bucket') { if (c.stage === 'carry') slade.hold(makeBucket(true)); else { bucket = makeBucket(c.stage === 'left'); const [x, z] = c.stage === 'left' ? chores.bucket.to : chores.bucket.back; bucket.position.set(x, c.stage === 'left' ? -0.04 : shift.nav.floor(x, z), z); scene.add(bucket); } }
   }
+  // Something at the barn breaks. First each thing once, after that whatever has not broken last
+  function broken(what) {
+    const all = Object.keys(repairs), job = what ?? all.find(k => !state.fixed[k]) ?? pick(all.filter(k => k !== state.lastfix)); state.chore = { key: 'fix', stage: 'mend', job }; setup(); sound.creak(); return repairs[job].ask;
+  }
+  const mended = job => { const c = state.chore; if (c?.key !== 'fix') return; c.stage = 'mended'; notify(repairs[job].fixed, 'chore'); };
   function begin() {
-    const all = ['hat', 'hens', 'bucket'], fresh = all.filter(k => !state.did[k]), key = fresh[0] ?? pick(all.filter(k => k !== state.last)), again = !!state.did[key];
+    const all = ['hat', 'hens', 'bucket', 'fix'], fresh = all.filter(k => !state.did[k]), key = fresh[0] ?? pick([...all, 'fix'].filter(k => k === 'fix' || k !== state.last)), again = !!state.did[key];
+    if (key === 'fix') return broken();
     state.chore = { key, stage: { hat: 'look', hens: 'catch', bucket: 'carry' }[key] };
     if (key === 'hens') Object.assign(state.chore, { total: Math.min(7, Math.max(3, state.hens) + 1), left: Math.max(3, state.hens), got: 0 });
     setup(); sound.card(); return again ? chores[key].again : chores[key].ask;
@@ -67,25 +75,30 @@ export function makeTheresa({ me, scene, world, shift, clock, health, artex, pla
     const c = state.chore; sound.tap(); G.yaw = Math.atan2(G.x - player.x, G.z - player.z);
     if (c?.stage === 'got') { finish(); pay(chores.hat.pay, chores.hat.note); return G.say(next(chores.hat.done, 'hat'), 8); }
     if (c?.stage === 'caught') { const n = c.total; finish(); pay(chores.hens.pay, chores.hens.note); return G.say(next(chores.hens.done, 'hens').replace('{n}', n).replace('{own}', n - 1), 9); }
+    if (c?.stage === 'mended') { const j = repairs[c.job]; state.fixed[c.job] = (state.fixed[c.job] ?? 0) + 1; state.lastfix = c.job; finish(); pay(j.pay, j.note); return G.say(next(j.done, 'fix' + c.job), 8); }
     if (state.pushed) { state.pushed = state.good = 0; return G.say(pick(who.heard.pushed)); }
     if (tonight() && state.warned !== clock.day) return G.say(me.omen[tonight()] + ' ' + item(), 11);
     if (state.good >= who.kind && !health.dog) { state.good = 0; return G.say(pick(who.heard.good) + ' ' + cookies(), 9); }
     if (artex.where !== 'field') return G.say(next(who.lost, 'lost'));
     if (!c && clock.day >= state.choreFrom) return G.say(begin(), 10);
-    if (c) return G.say(next(chores[c.key].hint, c.key + 'h'));
+    if (c?.key === 'fix') return G.say(repairs[c.job].hint, 7); if (c) return G.say(next(chores[c.key].hint, c.key + 'h'));
     G.say(next(who.chat, 'chat'));
   }
 
+  const chipText = c => c.key === 'fix' ? c.stage === 'mend' ? repairs[c.job].chip : 'Tell Theresa it is fixed' : chores[c.key].chip[c.stage].replace('{n}', c.got).replace('{m}', c.total - (c.got < c.total - 1 ? 1 : 0));
   const api = {
+    // For testing: break the next thing right now
+    breaks() { const c = state.chore; if (c && c.key !== 'fix') return 'Finish her other job first: ' + chipText(c) + '.'; if (c?.stage === 'mended') return 'Tell Theresa it is fixed first.'; const l = Object.keys(repairs), job = l[(l.indexOf(c?.job ?? state.lastfix) + 1) % l.length]; broken(job); return repairs[job].chip + '.'; },
     guest: G, hens, get chore() { return state.chore; }, talk,
     get free() { return !G.gone && far(G) > 7 && G.until < shift.time; },
     put(x, z) { for (let i = 0; i < 25; i++) { const p = { x: x + Math.cos(i * 2.4) * i * 0.12, z: z + Math.sin(i * 2.4) * i * 0.12 }; if (open(p, p) && Math.hypot(p.x - artex.guest.x, p.z - artex.guest.z) > 0.8) { G.x = p.x; G.z = p.z; return; } } G.x = x; G.z = z; },
     get person() { return G.person; }, me,
     // For testing: the next mission right away, or the bucket back without waiting a day
-    skip() { const c = state.chore; if (c?.stage === 'left') { c.day = -1; return 'The bucket is back behind the store, once you are not looking.'; } if (c) return 'You still have a job from Theresa: ' + chores[c.key].chip[c.stage].replace('{n}', c.got).replace('{m}', c.total) + '.'; state.choreFrom = 0; return 'Theresa has a job for you. She is at the barn with Artex.'; },
+    skip() { const c = state.chore; if (c?.stage === 'left') { c.day = -1; return 'The bucket is back behind the store, once you are not looking.'; } if (c) return 'You still have a job from Theresa: ' + chipText(c) + '.'; state.choreFrom = 0; return 'Theresa has a job for you. She is at the barn with Artex.'; },
     prepare() { if (!G.person) G.person = shift.personFor(me); },
     choice() {
       const c = state.chore; if (player.bike) return null;
+      if (c?.stage === 'mend' && mender.near(player)) return mender.choice();
       if (c?.stage === 'look' && artex.near && artex.rider.gone) {
         if (state.bag) return { label: 'Trade a pretzel for the hat', act() { state.bag--; artex.changed(); sound.chomp(); c.stage = 'got'; setup(); notify(chores.hat.got, 'chore'); } };
         return { label: 'Take the hat', act() { sound.tap(); artex.threaten(player); notify(next(chores.hat.no, 'no'), 'chore'); } };
@@ -103,7 +116,7 @@ export function makeTheresa({ me, scene, world, shift, clock, health, artex, pla
       if (c?.stage === 'left' && clock.day > c.day && Math.hypot(player.x - chores.bucket.back[0], player.z - chores.bucket.back[1]) > 9 && far({ x: chores.bucket.to[0], z: chores.bucket.to[1] }) > 9) { c.stage = 'back'; setup(); }
       if (c?.stage === 'back' && !c.told && far({ x: chores.bucket.back[0], z: chores.bucket.back[1] }) < 7) { c.told = true; notify(chores.bucket.found, 'chore'); }
       hens.update(dt, player, G);
-      const text = !c || c.stage === 'left' || (c.stage === 'back' && !c.told) ? '' : chores[c.key].chip[c.stage].replace('{n}', c.got).replace('{m}', c.total - (c.got < c.total - 1 ? 1 : 0)); if (text !== shown) { shown = text; chip.hidden = !text; chip.textContent = text; }
+      const text = !c || c.stage === 'left' || (c.stage === 'back' && !c.told) ? '' : chipText(c); if (text !== shown) { shown = text; chip.hidden = !text; chip.textContent = text; }
       G.gone = away; if (away) return;
       const d = far(G), { group } = G.person; G.speed = 0; if (d > 175) { group.visible = false; if (artex.where === 'field') Object.assign(G, { x: A.x + 1.2, z: A.z }); return; }
       if (!state.known && d < 8) { state.known = true; notify(who.meet, 'theresa'); G.say(who.first, 7); }

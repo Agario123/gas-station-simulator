@@ -13,6 +13,7 @@ export const barnLayout = {
       // From front to back, on each side: open = a storage space, stall = a horse stall, shut = a boarded wall painted white
       left: ['open', 'open', 'stall', 'stall', 'stall', 'stall', 'stall', 'stall', 'shut', 'shut', 'shut'],
       right: ['open', 'open', 'stall', 'stall', 'stall', 'stall', 'stall', 'stall', 'shut', 'shut', 'shut'],
+      loose: 'left7',                                             // this door is made by mender.js, because it can come off its track
       ajar: { left: [3, 6], right: [2, 5] },                      // stalls with the door open
       names: { left: { 2: 'BISCUIT', 3: 'DUKE (RETIRED)', 4: 'OCCUPIED', 5: ['NOT A HORSE', 'LIKES OATMEAL'], 6: 'GUEST ROOM', 7: 'PEARL' }, right: { 2: ['ARTEX', 'MANAGEMENT'], 3: 'PENNY', 4: 'HAY ONLY', 5: 'BUTTONS', 6: ['DO NOT OPEN', 'HE IS SULKING'], 7: 'BUTTONS, AGAIN' } } },
     // In the storage spaces at the front
@@ -23,7 +24,7 @@ export const barnLayout = {
     // Around the back, by the pasture
     { kind: 'farmgate', x: x - 3.9, z: rear - 0.35, turn: 2, lean: true }, { kind: 'trough', x: x + 3.9, z: rear - 1.2 }, { kind: 'feedcart', x: x - 5, z: rear - 3, turn: 2.6 },
     { kind: 'fence', from: [x - w / 2, rear], to: [-168, rear] }, { kind: 'fence', from: [-168, rear], to: [-168, -302] }, { kind: 'fence', from: [-168, -302], to: [-132, -302] },
-    { kind: 'fence', from: [-132, -302], to: [-132, rear] }, { kind: 'fence', from: [-132, rear], to: [x + w / 2, rear] }, { kind: 'trough', x: -163, z: -288, turn: 1 }, { kind: 'strawbales', x: -137, z: -296, rows: 1, cols: 2 },
+    { kind: 'fence', from: [-132, -302], to: [-132, -290] }, { kind: 'fence', from: [-132, -287], to: [-132, rear] }, { kind: 'fence', from: [-132, rear], to: [x + w / 2, rear] }, { kind: 'trough', x: -163, z: -288, turn: 1 }, { kind: 'strawbales', x: -137, z: -296, rows: 1, cols: 2 },
     { kind: 'woodsign', x: -120.5, z: -208.4, turn: 1, text: ["THERESA'S BARN", 'HE BITES. SO DO I.'] },
   ],
   // Old cars in the weeds beside the barn: [kind, color], x, z, which way

@@ -39,6 +39,7 @@ export function buildWorld(scene, layout, roads, hole) {
   roads.things.filter(t => t.kind === 'haybale').forEach((t, i) => shared.uBales.value[i + 1].set(t.x, t.z, ...(t.turn % 2 ? [0.18, 0.6] : [0.6, 0.18])));
   const hay = roads.things.find(t => t.kind === 'field' && !t.rows); shared.uHay.value.set(hay.x - hay.w / 2, hay.x + hay.w / 2, hay.z - hay.d / 2, hay.z + hay.d / 2);
   const barn = roads.things.find(t => t.kind === 'horsebarn'); shared.uBarn.value.set(barn.x - barn.w / 2, barn.x + barn.w / 2, barn.z - barn.d / 2, barn.z + barn.d / 2); shared.uGable.value.set(barn.eave, (barn.ridge - barn.eave) / barn.w * 2, barn.aisle / 2, barn.d / 4);
+  world.colliders.push({ x0: -132.07, x1: -131.93, z0: -290.1, z1: -286.9, y0: 0, y1: 0.95 });   // the piece of fence that can break
   const wrecks = roads.wrecks.map(([kind, x, z, yaw]) => { const car = makeCar(kind); car.position.set(x, -0.13, z); car.rotation.y = yaw; scene.add(car); world.colliders.push({ x0: x - 0.95, x1: x + 0.95, z0: z - 2.2, z1: z + 2.2, y0: 0, y1: 1.45 }); return car; });
   const grass = makeGrass(scene, layout, roads, hole);
 

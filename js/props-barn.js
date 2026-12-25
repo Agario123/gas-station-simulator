@@ -11,6 +11,12 @@ function sheet(b, corners, color) {
 }
 const beam = (b, [x0, y0, z0], [x1, y1, z1], w, h, color) => { const A = new THREE.Vector3(x0, y0, z0), B = new THREE.Vector3(x1, y1, z1), L = A.distanceTo(B), g = new THREE.BoxGeometry(w, h, L).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), B.clone().sub(A).normalize())); const m = A.add(B).multiplyScalar(0.5); b.add(b.place(g, m.x, m.y, m.z), color, 'solid'); };
 
+// The door of a stall. q: -1 on the left side of the aisle, 1 on the right
+export function stallDoor(b, x, z, q, w, color) {
+  b.box(x, 0.06, z, 0.04, 1.2, w - 0.16, color, no); for (const y of [0.04, 1.24, 2.1]) b.box(x, y, z, 0.07, 0.1, w, '#94703f', no); for (const e of [-1, 1]) b.box(x, 0.04, z + e * (w / 2 - 0.05), 0.07, 2.16, 0.1, '#94703f', no);
+  for (let k = -w / 2 + 0.15; k < w / 2 - 0.1; k += 0.115) b.box(x, 1.34, z + k, 0.018, 0.78, 0.018, '#8d9294', no); b.box(x - q * 0.055, 1.1, z + w / 2 - 0.14, 0.05, 0.05, 0.22, '#4a4f52', no);
+}
+
 export const barnProps = {
   horsebarn(b, t) {
     b.apart = 'barn'; const hw = t.w / 2, hd = t.d / 2, s = (t.ridge - t.eave) / hw, top = x => t.eave + (hw - Math.abs(x)) * s, ha = t.aisle / 2, dw = t.door / 2, bays = t.left.length, bay = (t.d - 0.4) / bays, at = i => hd - 0.2 - i * bay;
@@ -80,7 +86,7 @@ export const barnProps = {
         for (let k = 0; k < 6; k++) b.box(X, k * 0.21, za, 0.05, 0.2, wa, pick(PLANK), no); b.collide(X, 0, za, 0.1, 2.2, wa); b.box(X, 1.26, za, 0.09, 0.09, wa, '#8f6a43', no); b.box(X, 2.22, m, 0.09, 0.1, bay - 0.14, '#8f6a43', no);
         for (let z = za - wa / 2 + 0.06; z < za + wa / 2; z += 0.115) b.box(X, 1.35, z, 0.018, 0.88, 0.018, '#8d9294', no);
         b.box(face(0.035), 0.75, za + wa * 0.25, 0.03, 0.34, 0.26, '#7d8486', no);
-        const D = ajar ? zd + door * 0.94 : zd, dx = face(0.085); b.box(dx, 0.06, D, 0.04, 1.2, door - 0.16, pick(['#a8745a', '#b07e62', '#9c6b50']), no); for (const y of [0.04, 1.24, 2.1]) b.box(dx, y, D, 0.07, 0.1, door, '#94703f', no); for (const e of [-1, 1]) b.box(dx, 0.04, D + e * (door / 2 - 0.05), 0.07, 2.16, 0.1, '#94703f', no); for (let z = -door / 2 + 0.15; z < door / 2 - 0.1; z += 0.115) b.box(dx, 1.34, D + z, 0.018, 0.78, 0.018, '#8d9294', no); b.box(face(0.14), 1.1, D + door / 2 - 0.14, 0.05, 0.05, 0.22, '#4a4f52', no);
+        const D = ajar ? zd + door * 0.94 : zd, dx = face(0.085); if (t.loose !== key + i) stallDoor(b, dx, D, q, door, pick(['#a8745a', '#b07e62', '#9c6b50']));
         if (!ajar) b.collide(X, 0, zd, 0.12, 2.2, door); else b.collide(dx, 0, D, 0.08, 2.2, door);
         const name = t.names[key][i]; if (name) { const two = Array.isArray(name); b.sign(face(ajar ? 0.14 : 0.05), 1.62, za + (ajar ? 0.25 : 0), Math.min(1.25, wa * 0.72), two ? 0.34 : 0.2, name, { bg: '#d9cba4', fg: '#3b2a1c', turn }); }
         for (let k = 0; k < 16; k++) { const x = q * (ha + 0.4 + random() * (hw - ha - 0.8)), z = z1 + 0.4 + random() * (bay - 0.8); b.add(b.place(new THREE.BoxGeometry(0.4, 0.012, 0.03).rotateY(random() * 3), x, -0.02 + random() * 0.03, z), pick(['#d2b260', '#c09c48', '#e0c67c']), 'solid'); }

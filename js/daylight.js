@@ -27,6 +27,7 @@ export const shared = {
   uCloud: { value: new THREE.Color(1, 1, 1) },
   uLamp: { value: 0 },                            // 0 off, 1 on
   uBox: { value: new THREE.Vector4() },           // the store: x0, x1, z0, z1
+  uLanterns: { value: [1, 1, 1, 1] },             // the lanterns in the barn, from back to front: 1 on, 0 out
   uBarn: { value: new THREE.Vector4(9e3, 9e3, 9e3, 9e3) }, uGable: { value: new THREE.Vector4(1, 1, 1, 1) },   // Theresa's barn: x0, x1, z0, z1, and eave, roof slope, half the aisle, distance between lanterns
   uDoor: { value: new THREE.Vector4() },          // the alcove cut out of it: middle x, half width, depth, slant
   uLamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) },
@@ -109,10 +110,13 @@ float frost(vec3 p) {
 // Lamps and lit signs that belong to a part of the lot whose lights have failed
 float alive(vec3 p) { float on = 1.0; if (p.y < 8.0) for (int i = 0; i < ${LAMPS}; i++) { vec2 d = abs(p.xz - uLamps[i].xy) - uLamps[i].zw; if (max(d.x, d.y) < 0.75) on = min(on, uOn[i]); } return on; }
 // The barn is dim: daylight falls in at both ends, and old lanterns hang along the middle
+uniform float uLanterns[4];
 bool barn(vec3 p) { return p.x > uBarn.x && p.x < uBarn.y && p.z > uBarn.z && p.z < uBarn.w && p.y < uGable.x + min(p.x - uBarn.x, uBarn.y - p.x) * uGable.y; }
 vec3 barnTone(vec3 p) {
   float side = abs(p.x - 0.5 * (uBarn.x + uBarn.y)), deep = min(p.z - uBarn.z, uBarn.w - p.z), stall = max(side - uGable.z, 0.0), along = mod(p.z - uBarn.z, uGable.w) - 0.5 * uGable.w;
   float day = 0.16 + 0.75 * exp(-deep / 4.5 - stall * 0.35), lamp = 1.0 / (1.0 + 0.2 * (along * along + side * side + (p.y - 2.8) * (p.y - 2.8)) + stall * 0.5);
+  float cell = clamp((p.z - uBarn.z) / uGable.w, 0.0, 3.999), part = fract(cell) - 0.5; int mine = int(cell), next = clamp(mine + (part > 0.0 ? 1 : -1), 0, 3);
+  lamp *= mix(uLanterns[mine], uLanterns[next], smoothstep(0.25, 0.5, abs(part)) * 0.5);
   return min(vec3(1.0), uOut * day + vec3(1.0, 0.74, 0.45) * 0.85 * lamp);
 }
 vec3 dayTone(vec3 p) {
