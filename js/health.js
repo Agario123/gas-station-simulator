@@ -24,8 +24,8 @@ export function makeHealth({ $, notify, saved, ate }) {
     // ---- Hot dogs ----
     keep(d) { dog = d; hp.changed(); },
     eat(d = dog) {
-      if (!d) return; if (d === dog) { if (hp.full) return notify('You feel fine. Better save the hot dog.', 'dog'); dog = null; hp.changed(); }
-      sound.chomp(); ate?.();
+      if (!d) return; if (d === dog) { if (hp.full) return notify(`You feel fine. Better save the ${(d.name ?? 'hot dog').toLowerCase()}.`, 'dog'); dog = null; hp.changed(); }
+      sound.chomp(); ate?.(d);
       if (d.heal < 0) return void hp.hurt(-d.heal, d.words, { alone: true, least: 1 });
       const got = hp.heal(d.heal); notify(`${d.words} ${got ? `+${got} health.` : 'You were not even hurt.'}`, 'dog');
     },

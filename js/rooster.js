@@ -54,7 +54,7 @@ export function makeRooster({ scene, shift, clock, health, saved }) {
     // What the red button offers when you stand next to him
     choice: () => {
       if (v.gone || far() > 1.9 || fed) return null;
-      if (health.dog) return { label: 'Give him the hot dog', act() { fed = true; person.hold(null); health.keep(null); calm = 0; shout = 0; sound.card(); v.say(who.thanks, 4.5); later = { t: 5, say: () => { v.say(who.advice[tonight()], 7); } }; } };
+      if (health.dog) return { label: `Give him the ${(health.dog.name ?? 'hot dog').toLowerCase()}`, act() { fed = true; person.hold(null); health.keep(null); calm = 0; shout = 0; sound.card(); v.say(who.thanks, 4.5); later = { t: 5, say: () => { v.say(who.advice[tonight()], 7); } }; } };
       return { label: 'Talk to Rooster', act() { calm = 4; shout = 0; v.say(who.calm[chats++ % who.calm.length], 4); sound.tap(); } };
     },
     save: () => plan,

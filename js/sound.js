@@ -216,6 +216,8 @@ export const sound = {
   burp() { tone(130, 0, 0.5, { type: 'sawtooth', volume: 0.07, to: 70 }); noise(0.05, 0.75, { freq: 700, q: 0.6, volume: 0.22 }); },
   jump() { tone(190, 0, 0.13, { type: 'sine', volume: 0.09, to: 330 }); noise(0, 0.09, { freq: 1100, volume: 0.03 }); },
   land() { tone(105, 0, 0.1, { type: 'sine', volume: 0.16, to: 55 }); noise(0, 0.07, { freq: 500, volume: 0.07 }); },
+  // Hens
+  cluck(volume = 1) { for (const [t, f] of [[0, 620], [0.1, 560], [0.19, 900]]) tone(f, t, 0.07, { type: 'triangle', volume: 0.07 * volume, to: f * 0.7 }); },
   // Artex
   snort() { noise(0, 0.22, { freq: 700, q: 0.8, volume: 0.2 }); noise(0.24, 0.3, { freq: 480, q: 0.8, volume: 0.15 }); },
   snap() { noise(0, 0.05, { freq: 2600, volume: 0.28 }); tone(240, 0, 0.07, { type: 'triangle', volume: 0.16, to: 110 }); },

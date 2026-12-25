@@ -100,6 +100,7 @@ export function paintPerson(k) {
     for (const [a, b, c] of [[[-0.19, 1.25], [-0.15, 1.2], [-0.13, 1.14]], [[0.19, 1.25], [0.15, 1.2], [0.135, 1.13]], [[-0.18, 0.92], [-0.08, 0.86], [0.02, 0.88]], [[0.18, 0.98], [0.11, 0.91], [0.05, 0.92]], [[0.16, 0.84], [0.08, 0.8], [-0.02, 0.82]]]) line(crease, 0.005, a, b, c);
     if (k.heather) for (let i = 0; i < 900; i++) { const x = (rnd() - 0.5) * 0.6, y = 0.68 + rnd() * 0.74; line(alpha(shade(S, i % 2 ? 0.08 : -0.09), 0.5), 0.0022, [x, y], [x + 0.012, y + 0.002]); }
     line(seam, 0.005, [-0.3, 0.725], [0.3, 0.725]);
+    if (k.strap) { const s = back ? -1 : 1; line(shade(k.strap, -0.12), 0.046, [s * 0.115, 1.44], [s * 0.09, 1.33], [s * -0.2, 0.8]); line(k.strap, 0.036, [s * 0.115, 1.44], [s * 0.09, 1.33], [s * -0.2, 0.8]); }   // of a bag
     if (back) return;
     const neck = (w, d, color = skin) => { fill(color, [-w, 1.44], [-w * 0.8, 1.375], [0, 1.375 - d], [w * 0.8, 1.375], [w, 1.44]); line(shade(S, -0.14), 0.011, [-w, 1.42], [-w * 0.8, 1.372], [0, 1.366 - d], [w * 0.8, 1.372], [w, 1.42]); };
     const collar = (c = shade(S, 0.05)) => { for (const s of [-1, 1]) { fill(c, [s * 0.012, 1.325], [s * 0.05, 1.29], [s * 0.115, 1.335], [s * 0.085, 1.42], [s * 0.045, 1.42]); line(seam, 0.004, [s * 0.012, 1.325], [s * 0.05, 1.29], [s * 0.115, 1.335]); } };
@@ -116,6 +117,11 @@ export function paintPerson(k) {
     if (top === 'work') { for (const s of [-1, 1]) line(k.trim, 0.012, [s * 0.09, 1.42], [s * 0.2, 1.24], [s * 0.3, 1.2]); fill('#f2f0e8', [0.05, 1.19], [0.14, 1.19], [0.14, 1.15], [0.05, 1.15]); words(k.badge ?? '', 0.095, 1.17, 0.03, '#1d1e22'); }
     if (k.logo === 'skyline') {   // a made-up skyline
       const h = [2, 4, 3, 6, 4, 9, 6, 7, 11, 6, 8, 5, 7, 3, 4, 2]; h.forEach((v, i) => { g.fillStyle = '#d9d9d4'; g.fillRect(0.045 + i * 0.0062, 1.168, 0.005, v * 0.0034); }); fill('#d9d9d4', [0.035, 1.166], [0.155, 1.166], [0.145, 1.158], [0.045, 1.158]); words('NIGHT CITY TRANSIT', 0.095, 1.149, 0.0115, '#d9d9d4');
+    }
+    if (k.logo === 'forest') {   // trees, a bear who is thinking, and made-up words
+      for (let i = 0; i < 9; i++) { const x = -0.12 + i * 0.03, h = 0.07 + (i * 5 % 4) * 0.014; for (let j = 0; j < 4; j++) line(alpha(k.trim, 0.9), 0.005, [x - 0.006 - j * 0.0045, 1.04 + h - j * h / 4], [x, 1.055 + h - j * h / 4], [x + 0.006 + j * 0.0045, 1.04 + h - j * h / 4]); line(k.trim, 0.004, [x, 1.03], [x, 1.06 + h]); }
+      for (const [x, y, r] of [[-0.03, 1.02, 0.036], [0.022, 1.035, 0.024], [0.012, 1.058, 0.009], [0.036, 1.056, 0.009]]) dot(x, y, r, shade(k.trim, -0.12)); dot(0.03, 1.03, 0.008, S);
+      words('WILD-ISH', 0, 1.2, 0.045, shade(k.trim, -0.15)); words('ANIMALS & OTHERS', 0, 0.965, 0.019, k.trim);
     }
     if (k.logo === 'number') words('7', 0, 1.1, 0.2, k.trim);
     if (k.logo === 'bolt') fill(k.trim, [0.02, 1.24], [-0.06, 1.09], [-0.01, 1.1], [-0.03, 0.97], [0.06, 1.13], [0.005, 1.12]);
@@ -136,8 +142,10 @@ export function paintPerson(k) {
   on('pants', () => {
     g.fillStyle = P; g.fillRect(0, 0, 1, 1);
     if (kind === 'jeans') { glow(0.5, 0.68, 0.16, 0.26, shade(P, 0.14), 0.7); glow(0.5, 0.3, 0.12, 0.16, shade(P, 0.14), 0.5); line(alpha('#d9a860', 0.7), 0.01, [0.02, 1], [0.02, 0]); }
+    if (kind === 'shorts') { glow(0.5, 0.8, 0.16, 0.16, shade(P, 0.12), 0.6); line(shade(P, -0.12), 0.012, [0, 0.6], [1, 0.6]); line(alpha('#d9a860', 0.6), 0.006, [0, 0.63], [1, 0.63]); }
     if (kind === 'cargo') { for (const x of [0.18, 0.68]) { line(fold, 0.012, [x, 0.66], [x, 0.48], [x + 0.18, 0.48], [x + 0.18, 0.66]); g.fillStyle = shade(P, 0.03); g.fillRect(x - 0.01, 0.63, 0.2, 0.06); line(fold, 0.01, [x - 0.01, 0.63], [x + 0.19, 0.63]); } }
     for (const [x, y] of [[0.5, 0.56], [0.42, 0.5], [0.55, 0.12], [0.45, 0.07], [0.5, 0.92], [0.9, 0.5], [0.1, 0.1]]) line(fold, 0.014, [x - 0.14, y + 0.012], [x, y - 0.015], [x + 0.14, y + 0.008]);
+    if (kind === 'shorts') { g.fillStyle = skin; g.fillRect(0, 0, 1, 0.575); g.fillStyle = '#f2f0ea'; g.fillRect(0, 0, 1, 0.13); }   // bare legs and socks
   });
   const H = k.cap ?? '#1d1e22';
   on('hat', () => {

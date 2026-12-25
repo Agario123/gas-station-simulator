@@ -7,9 +7,9 @@ const pick = l => l[Math.floor(Math.random() * l.length)], between = (a, b) => a
 
 export function makeArtex({ scene, world, shift, clock, health, roads, player, notify, saved }) {
   const { nav, traffic, stalker, haunt, totals } = shift, { store, words } = who;
-  const state = { met: false, trust: 0, day: 0, fed: 0, bag: 0, due: Math.max(store.first, clock.day + (clock.hour > store.hours[1] ? 1 : 0)), out: 0, ...saved };
+  const state = { met: false, trust: 0, day: 0, fed: 0, bag: 0, good: 0, pushed: 0, due: Math.max(store.first, clock.day + (clock.hour > store.hours[1] ? 1 : 0)), out: 0, ...saved };
   const v = { name: who.name, big: true, squeeze: who.squeeze, x: -34, y: 0, z: -72, yaw: 2, speed: 0, gone: true }, solid = { x0: 0, x1: 0, z0: 0, z1: 0, y0: -9, y1: -9 }; world.colliders.push(solid); shift.others.push(v); roads.others.push(v);
-  let horse = null, life = null, where = 'field', sitting = false, credit = 0, grazing = false, chew = 0, warn = 0, target = null, snap = 0, rest = 3, idle = 0, told = false, eaten = 0, munch = 0, follow = 0, met = new Set(), leaving = false;
+  let horse = null, life = null, where = 'field', sitting = false, credit = 0, grazing = false, chew = 0, warn = 0, target = null, snap = 0, rest = 3, idle = 0, told = false, eaten = 0, munch = 0, follow = 0, met = new Set(), leaving = false, rider = null, waved = false, go2 = false, pace = who.pace;
   const lines = {}, say = (key, tag = 'artex') => { const l = [].concat(words[key]); lines[key] = (lines[key] ?? -1) + 1; notify(l[lines[key] % l.length], tag); };
   const front = (d = 0.72) => ({ x: v.x - Math.sin(v.yaw) * d, z: v.z - Math.cos(v.yaw) * d }), off = (q, p = v) => Math.hypot(q.x - p.x, q.z - p.z);
   const inView = (x, z) => { const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz); return d < 6 || (-Math.sin(player.yaw) * dx - Math.cos(player.yaw) * dz) / d > 0.2; };
@@ -24,21 +24,28 @@ export function makeArtex({ scene, world, shift, clock, health, roads, player, n
       const dx = x - v.x, dz = z - v.z, d = Math.hypot(dx, dz); if (d < 0.12) return; const dt = yield;
       if (sitting || warn > 0 || snap > 0 || (paid && credit <= 0)) continue;
       const turn = wrap(Math.atan2(-dx, -dz) - v.yaw); v.yaw += clamp(turn, -dt * 1.7, dt * 1.7); if (Math.abs(turn) > 0.7) { v.speed = 0.25; continue; }
-      const go = Math.min(d, who.pace * dt), nx = v.x + dx / d * go, nz = v.z + dz / d * go;
+      const go = Math.min(d, pace * dt), nx = v.x + dx / d * go, nz = v.z + dz / d * go;
       if (off(player, { x: nx + dx / d * 0.5, z: nz + dz / d * 0.5 }) < 0.62 && Math.abs(player.y - v.y) < 1) continue;
       if (!blocked(v.x, v.z) && blocked(nx + dx / d * 0.5, nz + dz / d * 0.5)) return true;   // a car is in the way
-      v.x = nx; v.z = nz; v.speed = who.pace; credit -= go;
+      v.x = nx; v.z = nz; v.speed = pace; credit -= go;
     }
   }
   function* walk(x, z, how) {
     for (let tries = 0; tries < 30; tries++) {
-      let stop = false; const cars = traffic.cars.map(c => c.solid).filter(s => s.y1 > 0);
+      let stop = false; const cars = [...new Set([...traffic.cars.map(c => c.solid).filter(s => s.y1 > 0), ...traffic.parked().filter(s => s !== solid)])];
       for (const [px, pz] of (nav.path(v.x, v.z, x, z, cars) ?? []).slice(1)) if (stop = yield* step(px, pz, how)) break;
       if (!stop && off({ x, z }) < 1) return; yield* wait(1);
     }
   }
   const open = (a, b) => { const n = Math.ceil(off(a, b) / 0.5); for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (world.colliders.some(c => c !== solid && c.y1 > 0.4 && c.y0 < 1 && x > c.x0 - 0.75 && x < c.x1 + 0.75 && z > c.z0 - 0.75 && z < c.z1 + 0.75)) return false; } return true; };
   const inField = (p, pad = 0) => p.x > who.field.x0 - pad && p.x < who.field.x1 + pad && p.z > who.field.z0 - pad && p.z < who.field.z1 + pad;
+  function* roam() { for (let i = 0; i < 12; i++) { const to = { x: clamp(v.x + between(-14, 14), who.field.x0, who.field.x1), z: clamp(v.z + between(-12, 12), who.field.z0, who.field.z1) }; if (off(to) > 3 && open(v, to)) { yield* step(to.x, to.z); return; } } }
+  // Now and then she gets on, and they go around the field together
+  function* outing(k) {
+    rider = { person: k.person, c: k.me }; Object.assign(saddle, { person: k.person, c: k.me }); pace = who.ridden; waved = false;
+    const here = () => off(player) < 5; for (let i = 0; i < 3 && !here(); i++) { const ride = roam(); let r = ride.next(); while (!r.done && !here()) r = ride.next(yield r.value); if (!here()) yield* wait(1.5); }   // she gets off when you come by
+    rider = null; saddle.gone = true; pace = who.pace; k.put(v.x + Math.cos(v.yaw) * 0.95, v.z - Math.sin(v.yaw) * 0.95);
+  }
   function* field() {
     for (;;) {
       if (follow > 0 && inField(player, 1)) {   // along with you, but it was his idea
@@ -46,7 +53,7 @@ export function makeArtex({ scene, world, shift, clock, health, roads, player, n
         continue;
       }
       grazing = Math.random() < 0.8; for (let t = 0, stay = between(...who.graze); t < stay && follow <= 0; ) t += yield; grazing = false; if (follow > 0) continue; yield* wait(0.8);
-      for (let i = 0; i < 12; i++) { const to = { x: clamp(v.x + between(-14, 14), who.field.x0, who.field.x1), z: clamp(v.z + between(-12, 12), who.field.z0, who.field.z1) }; if (off(to) > 3 && open(v, to)) { yield* step(to.x, to.z); break; } }
+      const k = api.keeper; if (k?.free && !state.chore && Math.random() < who.rides && off(k.guest) < 4) yield* outing(k); else yield* roam();
     }
   }
   function* visit(walkIn) {
@@ -61,15 +68,39 @@ export function makeArtex({ scene, world, shift, clock, health, roads, player, n
     if (!leaving) { totals.tips += store.reward; shift.changed(); sound.cash(); say('out'); state.trust = Math.min(who.trust.full, state.trust + 1); }
     yield* walk(...store.from); for (const p of store.way) yield* step(...p);
   }
-  const goHome = () => { where = 'field'; sitting = leaving = false; follow = credit = eaten = 0; told = false; met.clear(); Object.assign(v, inField(v) ? {} : { x: -36, z: -66, yaw: between(0, 6) }); life = field(); life.next(); };
-  const send = walkIn => { where = walkIn ? 'coming' : 'store'; grazing = sitting = leaving = told = false; follow = warn = snap = eaten = credit = 0; munch = store.eats.every; met.clear(); if (!walkIn) { [v.x, v.z] = store.spot; v.yaw = store.yaw; } life = visit(walkIn); life.next(); };
+  // Grandma Theresa's ride: from the field to a pump, waiting there, and home again
+  function* trip(p, arrived, car) {
+    const lane = traffic.lane(p); pace = who.ridden;
+    if (far2(store.way[0]) > 25 && !inView(...store.way[0])) [v.x, v.z] = store.way[0]; else { for (const q of [...store.way].reverse().slice(1)) yield* step(...q); }
+    yield* step(...store.from); yield* walk(p.x, lane); yield* step(p.x, lane);
+    for (let t = 0; t < 1.6; t += yield) v.yaw += clamp(wrap(Math.PI / 2 - v.yaw), -0.05, 0.05);
+    where = 'parked'; if (rider) rider.person.group.visible = false; rider = null; pace = who.pace; arrived();
+    while (!car.go) { const near = Math.random() < 0.5; yield* wait(4); grazing = near; } grazing = false;
+    rider = car.v; car.away(); car.gone = true; where = 'home'; pace = who.ridden; if (Math.random() < 0.7) talk('bye');
+    yield* walk(...store.from); for (const q of store.way) yield* step(...q);
+  }
+  const far2 = ([x, z]) => Math.hypot(player.x - x, player.z - z);
+  const saddle = { name: 'Grandma Theresa', person: null, c: null, x: 0, y: 0, z: 0, gone: true, words: '', until: 0, spoke: -9, loud: 14, clock: () => shift.time };
+  const talk = key => { const l = saddle.c.riding[key]; saddle.words = l[Math.floor(Math.random() * l.length)]; saddle.spoke = shift.time; saddle.until = shift.time + 5; };
+  const mount = {
+    get ready() { return !!life && where === 'field' && (off(player) > 45 && !(player.z < -12 && inView(v.x, v.z))); },
+    ride(guest) {
+      const car = { v: guest, go: false, gone: false, moving: false, mesh: { visible: false, userData: {} }, get x() { return car.gone ? -999 : v.x; },
+        driveIn(p, done) { where = 'ridden'; rider = guest; Object.assign(saddle, { person: guest.person, c: guest.c }); grazing = sitting = leaving = false; follow = warn = snap = 0; waved = false; met.clear(); life = trip(p, done, car); life.next(); },
+        driveOut(p, done) { car.away = done; car.go = true; } };
+      return car;
+    },
+  };
+  shift.mount = mount;
+  const goHome = () => { const home = !!rider; if (rider) rider.person.group.visible = false; rider = null; saddle.gone = true; pace = who.pace; where = 'field'; sitting = leaving = false; follow = credit = eaten = 0; told = false; met.clear(); Object.assign(v, inField(v) ? {} : { x: -36, z: -66, yaw: between(0, 6) }); if (home) api.keeper?.put(v.x + 1.1, v.z); life = field(); life.next(); };
+  const send = walkIn => { where = walkIn ? 'coming' : 'store'; grazing = sitting = leaving = told = false; follow = warn = snap = eaten = credit = 0; munch = store.eats.every; met.clear(); if (rider) { rider = null; saddle.gone = true; pace = who.pace; } if (!walkIn) { [v.x, v.z] = store.spot; v.yaw = store.yaw; } life = visit(walkIn); life.next(); };
   const near = () => { const dx = Math.max(solid.x0 - player.x, 0, player.x - solid.x1), dz = Math.max(solid.z0 - player.z, 0, player.z - solid.z1); return !v.gone && Math.hypot(dx, dz) < 1.05 && Math.abs(player.y - v.y) < 1.1; };
   const threaten = at => { if (warn > 0 || snap > 0) return; target = at; warn = who.bite.warning; sound.snort(); };
 
   function feed() {
     if (!near()) return say('away'); state.bag--; api.changed(); sound.chomp(); chew = 2.6; grazing = false; rest = Math.max(rest, 5); warn = 0;
     if (state.day !== clock.day) { state.day = clock.day; state.fed = 0; }
-    const more = state.fed < who.trust.daily; if (more) { state.fed++; state.trust = Math.min(who.trust.full, state.trust + 1); }
+    const more = state.fed < who.trust.daily; state.good++; if (more) { state.fed++; state.trust = Math.min(who.trust.full, state.trust + 1); }
     if (Math.random() < 0.14 - state.trust * 0.01) health.hurt(2, words.finger, { alone: true, least: 1 });
     else if (sitting) { sitting = false; return say('up'); }
     if (sitting) { sitting = false; return; }
@@ -77,15 +108,15 @@ export function makeArtex({ scene, world, shift, clock, health, roads, player, n
     else { if (where === 'field' && state.trust >= who.trust.follows) { follow = between(...who.follow); say('follow'); } else say(more ? 'snack' : 'enough'); }
   }
   const api = {
-    guest: v, state, get where() { return where; }, get near() { return near(); }, get mood() { return { warn, snap, sitting, credit, follow, grazing }; }, changed() {}, send, feed,
+    guest: v, rider: saddle, keeper: null, get horse() { return horse; }, threaten, state, get where() { return where; }, get near() { return near(); }, get mood() { return { warn, snap, sitting, credit, follow, grazing }; }, changed() {}, send, feed,
     boxes: () => where === 'field' || v.gone ? [] : [solid],
     prepare() { if (horse) return; horse = makeHorse(who.colors); horse.group.rotation.order = 'YXZ'; horse.group.visible = false; scene.add(horse.group); },
     choice() {
-      if (v.gone) return null; const atRack = Math.hypot(player.x - store.rack[0], player.z - store.rack[1]) < 1.6;
+      if (v.gone) return null; if (rider) return near() ? { label: 'Talk to Theresa', act() { sound.tap(); talk('chat'); } } : null; const atRack = Math.hypot(player.x - store.rack[0], player.z - store.rack[1]) < 1.6;
       if (atRack && state.met && !state.bag) return { label: 'Take pretzels', act() { state.bag = who.bag; sound.tap(); say('bag'); api.changed(); } };
       if (!near() || player.bike) return null;
       if (state.bag) return { label: 'Give him a pretzel', act: feed };
-      if (where === 'store' && !sitting) return { label: 'Push Artex', act() { sitting = true; credit = 0; grazing = false; sound.land(); sound.snort(); say('push'); if (Math.random() < 0.35) threaten(player); } };
+      if (where === 'store' && !sitting) return { label: 'Push Artex', act() { sitting = true; state.pushed++; credit = 0; grazing = false; sound.land(); sound.snort(); say('push'); if (Math.random() < 0.35) threaten(player); } };
       return { label: 'Pet Artex', act() { const k = state.trust / who.trust.full, p = who.pet; sound.tap(); if (rest < 4 && Math.random() < p.bites + (p.tame - p.bites) * k) threaten(player); else { rest = Math.max(rest, 2); say(where === 'field' && !state.trust ? 'none' : 'pet'); } } };
     },
     save: () => state,
@@ -98,7 +129,7 @@ export function makeArtex({ scene, world, shift, clock, health, roads, player, n
         if (idle > 6 && back) send(false); else if (idle > store.patience && !inView(...store.from) && !blocked(...store.from)) send(true);
         if (where !== 'field') idle = 0;
       }
-      if (where !== 'field' && (where === 'home' || !quiet || shift.away) && far > (where === 'home' ? 28 : 9) && !inView(v.x, v.z)) { if (where !== 'home') state.due = clock.day + 1; goHome(); }
+      if (where !== 'field' && where !== 'ridden' && where !== 'parked' && (where === 'home' || !quiet || shift.away) && far > (where === 'home' ? 28 : 9) && !inView(v.x, v.z)) { if (where !== 'home') state.due = clock.day + 1; goHome(); }
       if (where === 'field' && far > 190) { horse.group.visible = false; return; }
       v.speed = 0; follow = Math.max(0, follow - dt); chew = Math.max(0, chew - dt); rest -= dt;
       if (life.next(dt).done) goHome();
@@ -108,7 +139,7 @@ export function makeArtex({ scene, world, shift, clock, health, roads, player, n
         if (seen && credit <= 0 && !leaving && chew <= 0 && (munch -= dt) <= 0) { munch = store.eats.every; if (!sitting && off({ x: store.spot[0], z: store.spot[1] }) < 1) { totals.stolen += store.eats.cost; shift.changed(); sound.chomp(); chew = 2; if (++eaten >= store.eats.most) { leaving = true; credit = 99; say('full'); } else say('ate'); } }
       }
       // The people in the store. He bites them too
-      if (where !== 'field') for (const o of shift.visitors) if (!o.gone && !met.has(o) && off(o) < 2.2) { met.add(o); if (Math.random() < 0.35 && off(o, front()) < 1.5 && rest < 0) threaten(o); else if (o.until < shift.time) o.say(pick(who.locals), 4); }
+      if (where !== 'field') for (const o of shift.visitors) if (!o.gone && !o.c.rides && !met.has(o) && off(o) < 2.2) { met.add(o); if (Math.random() < 0.35 && off(o, front()) < 1.5 && rest < 0) threaten(o); else if (o.until < shift.time) o.say(pick(who.locals), 4); }
       // Biting: ears flat first, then teeth
       const b = who.bite, face = off(player, front());
       if (warn <= 0 && snap <= 0 && rest <= 0 && chew <= 0 && face < 0.8 && !player.bike && Math.random() < dt * (b.chance + (b.tame - b.chance) * state.trust / who.trust.full)) threaten(player);
@@ -116,6 +147,10 @@ export function makeArtex({ scene, world, shift, clock, health, roads, player, n
         if ((warn -= dt) <= 0) { snap = 0.28; rest = b.rest; sound.snap(); const got = off(target, front()) < b.reach + (target === player ? 0 : 1); if (target === player) { if (got && Math.abs(player.y - v.y) < 0.8) { const l = words.bit; lines.bit = (lines.bit ?? -1) + 1; health.hurt(b.hurts, l[lines.bit % l.length], { alone: true, least: 1 }); } else if (far < 3) say('dodged'); } else if (got) target.say(pick(who.bitten), 4); } }
       snap = Math.max(0, snap - dt);
       v.y += (nav.floor(v.x, v.z) * (v.z > -11.4 ? 1 : 0) - v.y) * Math.min(1, dt * 10); if (where === 'field') v.y = -0.03; place();
+      if (rider) {   // she sits on him
+        const { person } = rider, d = far, busy = shift.time - saddle.spoke < Math.min(2.6, 0.5 + saddle.words.length * 0.05); Object.assign(saddle, { x: v.x, y: v.y + 0.1, z: v.z, gone: false }); person.group.visible = d < 170; person.group.position.set(v.x + Math.sin(v.yaw) * 0.02, v.y, v.z + Math.cos(v.yaw) * 0.02); person.group.rotation.y = v.yaw;
+        if (person.group.visible) person.animate(dt, 0, { astride: true, see: d < 9 ? { x: player.x, y: player.y + 1.62, z: player.z } : null, talk: busy }); if (!waved && d < 9) { waved = true; talk('hello'); }
+      } else saddle.gone = true;
       const { group } = horse, way = wrap(Math.atan2(v.x - player.x, v.z - player.z) - v.yaw); group.visible = far < 175; group.position.set(v.x, v.y, v.z); group.rotation.y = v.yaw;
       if (group.visible) horse.animate(dt, v.speed, { graze: grazing && warn <= 0 && !v.speed, sit: sitting, angry: warn > 0 || snap > 0, snap: snap > 0, chew: chew > 0, see: far < 7 && Math.abs(way) < 2.2 ? clamp(way, -1, 1) : 0 });
     },

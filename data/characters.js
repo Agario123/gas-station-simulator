@@ -4,9 +4,9 @@
 // HOW A LOOK WORKS (also for customers.js). Leave out anything you don't need.
 //   skin, hair, shirt, trim, pants, shoes, cap: colors        size: 1 is normal height
 //   hairStyle: short, buzz, bun, bob, long, curly, swept             beard: full, short, scruff, stubble, goatee, mustache
-//   hat: cap, beanie, cowboy    hatPaint: camo, straw         glasses: thin, thick, shades
+//   hat: cap, beanie, cowboy    hatPaint: camo, straw         glasses: thin, thick, cat, shades
 //   top: tee, polo, button, flannel, hoodie, scrubs, vest, tank, work, blouse
-//   sleeves: long (or short if left out)                      legs: jeans, cargo, sweats, skirt
+//   sleeves: long (or short if left out)                      legs: jeans, cargo, sweats, shorts, skirt
 //   lids: 0 wide awake, 0.5 sleepy                            mouth: smile, smirk, grin, frown, flat
 //   body: { shoulders, width, belly, hips, bust }             shape: { wide, jaw, tall } of the head
 export const characters = {
@@ -81,6 +81,24 @@ export const characters = {
     look: { skin: '#e6b096', hair: '#5a3e2c', beardColor: '#6e4228', brow: '#4a3222', hairStyle: 'long', beard: 'full', beardLong: 0.09, hat: 'cap', cap: '#a9a888', hatPaint: 'camo', hatWords: ['TWO CREEKS', 'DEER CAMP'], hatInk: '#c85a2a', trim: '#8d8f78', under2: '#b9552a', glasses: 'thin', frame: '#c9c4bc',
       shirt: '#3a3b3e', plaid: ['#3a3b3e', '#17181a', '#75777a', '#e9e6dd'], top: 'flannel', under: '#22242a', sleeves: 'long', tag: true, loose: 0.02, pants: '#3a4f73', shoes: '#6a4a30', mouth: 'grin', mouthWide: 0.05, lids: 0.18, blush: '#d0604a',
       body: { shoulders: 1.08, width: 1.1, belly: 0.01, hips: 1.0 }, shape: { wide: 1.03, jaw: 1.04, tall: 1.0 }, arms: 1.05, size: 1.03 },
+  },
+  // GRANDMA THERESA. Keeps the town's animals. Won Artex in a card game in the mid 90s. She rides him to the store, nobody else does.
+  // What she says about how you treat him, her cookies and her bag are in data/theresa.js
+  theresa: {
+    name: 'Grandma Theresa', age: 68, about: "Has kept this town's animals for 40 years. Including a few that are not in any book.",
+    regular: true, rides: true,   // rides: comes on Artex, not in a car
+    deal: { ask: ["I'd like the senior discount. For him. He's older than both of us.", "Is there a discount for bringing my own parking?"], yes: "Well, aren't you raised right." },
+    likes: ['tea', 'coffee', 'water', 'jerky'], always: 'pretzels', pays: 0.9, visits: [10, 19.5],
+    hello: ["The pretzels are for him. The attitude is for everybody.", "I parked at the pump. He's full, thank you.", "He doesn't bite. He edits.", "I won Artex in a card game in 1995. He was already old. Don't do the math, honey.",
+      "You look tired. Not good tired. Haunted tired.", "If he's in here eating your chips, he's shopping. If he sits down, he's thinking.", "I had a dog like that Rooster once. Also right about everything.", "Forty years with animals. People are easier. They only bite when they're hungry.",
+      { about: 'night', say: "I don't mind the dark. It minds me." }, { about: 'morning', say: "Been up since four. The goat under the field wanted his paper." }],
+    omen: {
+      coldone: "Your cooler's got company tonight. He's shy. So was my first raccoon, and he took a door off.",
+      antlered: "The big one's out tonight. He's a baby, really. Look him in the eye and don't you dare feed him.",
+    },
+    thanks: "Be good. And if you can't, be quick.",
+    look: { skin: '#eebfa8', hair: '#cdab72', hairTop: '#d2ccc0', brow: '#b59a74', hairStyle: 'long', glasses: 'cat', frame: '#33262a', shirt: '#f1efe8', trim: '#8f938f', top: 'tee', logo: 'forest', strap: '#a9b8a2', loose: 0.03, pants: '#4d79b0', legs: 'shorts', baggy: 0.012, shoes: '#eceae4', sole: '#cfcbc0',
+      mouth: 'smirk', lids: 0.26, blush: '#d9705c', body: { shoulders: 1.04, width: 1.14, belly: 0.03, hips: 1.12, bust: 0.03 }, shape: { wide: 1.05, jaw: 1.04, tall: 0.97 }, arms: 1.08, size: 0.96 },
   },
   trevor: {
     // Hours, drink, age and lines are placeholders until the owner says more about him

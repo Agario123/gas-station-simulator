@@ -85,7 +85,7 @@ function build(k) {
     const off = (min(1, v * 7) * thick + wave * min(1, v * 5)) * (hat !== 'none' ? 1 - 0.75 * ease(0.27, 0.33, y) : 1) + 0.0015;
     if (y >= 0.16 || edge[1] > 0.1) return onHead(a, y, off);
     const hang = 0.16 - y, [rx, rz] = round(0.16); return [sin(a) * (rx + off + hang * 0.12), H(y), -cos(a) * (rz + off + hang * 0.1) + hang * 0.12];   // hangs down past the jaw
-  }, 40, 14, { color: (p, u, v) => style === 'buzz' ? shadeOf(k.hair, 0) : (Math.floor(u * 40) % 3 ? k.hair : shadeOf(k.hair, -0.045)), joint: 'head' });
+  }, 40, 14, { color: (p, u, v) => style === 'buzz' ? shadeOf(k.hair, 0) : k.hairTop && v > 0.3 ? '#' + new THREE.Color(k.hair).lerp(new THREE.Color(k.hairTop), min(1, (v - 0.3) / 0.45)).offsetHSL(0, 0, Math.floor(u * 40) % 3 ? 0 : -0.04).getHexString() : (Math.floor(u * 40) % 3 ? k.hair : shadeOf(k.hair, -0.045)), joint: 'head' });
   if (style === 'bun') ball(0, H(0.47), 0.03, 0.055, 0.05, 0.055, { color: k.hair, joint: 'head' });
   if (k.beard === 'full' || k.beard === 'short') {
     const full = k.beard === 'full', c = k.beardColor ?? k.hair, drop = k.beardLong ?? (full ? 0.075 : 0.02);
@@ -112,10 +112,11 @@ function build(k) {
   if (k.glasses) {
     const shades = k.glasses === 'shades', color = k.frame ?? '#17181b', r = k.glasses === 'thin' ? 0.0022 : 0.0045, z = -0.178, hw = 0.055, hh = shades ? 0.045 : 0.037;
     for (const s of [-1, 1]) {
-      const cx = s * EYE[0], loop = [[-hw, -hh * 0.7], [-hw * 0.85, -hh], [hw * 0.85, -hh], [hw, -hh * 0.7], [hw, hh * 0.8], [hw * 0.9, hh], [-hw * 0.9, hh], [-hw, hh * 0.8]].map(([x, y]) => [cx + x, ey + y, z + abs(cx + x) * 0.1]);
+      const cx = s * EYE[0], cat = k.glasses === 'cat', loop = (cat ? [[-0.028, -hh], [0.018, -hh * 1.02], [0.044, -hh * 0.6], [0.057, hh * 0.35], [0.071, hh * 1.32], [0.03, hh * 1.0], [-0.03, hh * 0.78], [-0.052, hh * 0.4], [-0.05, -hh * 0.5]].map(([x, y]) => [x * s, y]) : [[-hw, -hh * 0.7], [-hw * 0.85, -hh], [hw * 0.85, -hh], [hw, -hh * 0.7], [hw, hh * 0.8], [hw * 0.9, hh], [-hw * 0.9, hh], [-hw, hh * 0.8]]).map(([x, y]) => [cx + x, ey + y, z + abs(cx + x) * 0.1]);
       pipe(loop, r, { color, joint: 'specs' }, true);
       if (shades) sheet((u, v) => { const x = (u * 2 - 1) * hw, y = (v * 2 - 1) * hh * (1 - (abs(u * 2 - 1) ** 6) * 0.25); return [cx + x, ey + y, z + abs(cx + x) * 0.1 - 0.001]; }, 6, 4, { color: (p, u, v) => u + v > 1.25 && u + v < 1.55 ? '#5a6068' : '#141518', joint: 'specs' });
       pipe([[s * (EYE[0] + hw), ey + hh * 0.5, z + 0.012], [s * 0.158 * wide, ey + hh * 0.45, -0.09], [s * (earX + 0.012), ey + 0.004, 0.005]], r * 1.1, { color, joint: 'specs' });
+      if (cat) for (const [x, y] of [[0.02, -hh * 1.02], [0.052, 0.1 * hh], [0.05, hh * 1.17], [-0.01, hh * 0.86], [-0.051, 0]]) ball(cx + x * s, ey + y, z + abs(cx + x * s) * 0.1 - 0.001, 0.007, 0.0052, 0.0052, { color: '#b98a62', joint: 'specs' }, 6, 5);   // tortoiseshell
     }
     pipe([[-0.014, ey + 0.008, z], [0, ey + 0.012, z - 0.003], [0.014, ey + 0.008, z]], r, { color, joint: 'specs' });
   }
@@ -192,8 +193,8 @@ export function makePerson(look) {
     dispose() { g.dispose(); map.dispose(); material.dispose(); mesh.skeleton.dispose(); },
     // reach: holds the right hand out, even when empty
     // work: turns a wrench
-    // see: a spot in the world to look at. talk: the mouth moves. pose: 'hip' puts a hand on the hip. raise: lifts one eyebrow. shout: arms up, yelling at the sky
-    animate(dt, speed, { see = null, talk = false, pose = null, raise = false, reach = false, work = false, air = false, lift = 0, dip = 0, ride = null, sit = false, climb = null, shout = false } = {}) {
+    // see: a spot in the world to look at. talk: the mouth moves. pose: 'hip' puts a hand on the hip. raise: lifts one eyebrow. shout: arms up, yelling at the sky. astride: sitting on a very small horse
+    animate(dt, speed, { see = null, talk = false, pose = null, raise = false, reach = false, work = false, air = false, lift = 0, dip = 0, ride = null, sit = false, climb = null, shout = false, astride = false } = {}) {
       time += dt; phase += dt * (air ? 0 : min(speed, 5 + (speed - 5) * 0.4)) * 3.5 / size;
       const k = min(1, dt * 9), walk = min(1, speed / 1.9);
       swing += (walk * (speed > 5.5 ? 1 : speed > 3 ? 0.75 : 0.5) - swing) * k;
@@ -236,6 +237,13 @@ export function makePerson(look) {
         const a = sin(climb); shadow.visible = false; hips.position.z = 0.12; chest.rotation.set(-0.06, a * 0.08, 0);
         armR.rotation.set(2.25 + a * 0.4, 0, 0.12); armL.rotation.set(2.25 - a * 0.4, 0, -0.12); foreR.rotation.set(0.55 - a * 0.3, 0, 0); foreL.rotation.set(0.55 + a * 0.3, 0, 0);
         legR.rotation.x = 0.75 - a * 0.45; legL.rotation.x = 0.75 + a * 0.45; shinR.rotation.x = -1.05 + a * 0.4; shinL.rotation.x = -1.05 - a * 0.4;
+      }
+
+      // On Artex. Her feet almost reach the ground
+      if (astride) {
+        shadow.visible = false; hips.position.y = 0.87 + sin(time * 5.5) * 0.008; hips.rotation.set(0, 0, sin(time * 2.75) * 0.03); chest.rotation.set(0.04 + breath * 0.01, 0, -hips.rotation.z);
+        for (const [leg, shin, side] of [[legR, shinR, 1], [legL, shinL, -1]]) { leg.rotation.set(0.72, 0, side * 0.46); shin.rotation.set(-0.95, 0, side * -0.2); }
+        armR.rotation.set(0.62, 0, -0.06); armL.rotation.set(0.62, 0, 0.06); foreR.rotation.set(0.75, 0, -0.18); foreL.rotation.set(0.75, 0, 0.18);
       }
 
       // Yelling: both arms up and shaking, leaning back, mouth wide open

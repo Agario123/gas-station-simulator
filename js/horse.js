@@ -46,7 +46,7 @@ export function makeHorse({ coat, shade, mane, gray, hoof }) {
 
   let time = 0, phase = 0, stride = 0, twitch = 3; const at = { graze: 0, sit: 0, angry: 0, snap: 0, turn: 0, tilt: 0 }, go = (k, to, s) => { at[k] += (to - at[k]) * Math.min(1, s); }, mix = (a, b, k) => a + (b - a) * k;
   return {
-    group,
+    group, head,
     // graze: head down and eating. angry: ears flat. snap: the bite itself. see: how far his head turns to look at something
     animate(dt, speed, { graze = false, sit = false, angry = false, snap = false, chew = false, see = 0 } = {}) {
       time += dt; phase += dt * speed * 7.4; go('graze', graze && !sit ? 1 : 0, dt * 2.2); go('sit', sit ? 1 : 0, dt * 2.6); go('angry', angry ? 1 : 0, dt * 14); go('snap', snap ? 1 : 0, dt * 26); go('turn', graze ? 0 : see, dt * 3); stride += ((speed > 0.05 ? 1 : 0) - stride) * Math.min(1, dt * 6);

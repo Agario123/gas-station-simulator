@@ -31,7 +31,7 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
   const omen = c => !c.omen ? null : stalker.omen() ? c.omen.antlered : haunt.omen() ? c.omen.coldone : null;
   let ericCame = -99, count = 0, next = 0.5, deck = [];
   const came = new Map();   // each friend's last visit
-  const dueFriend = () => count < 3 ? null : friends.find(f => !visitors.some(v => v.c === f) && f.visits.some(h => clock.hour >= h && clock.hour < h + 3.5 && came.get(f) !== clock.day + '/' + h));
+  const dueFriend = () => count < 3 ? null : friends.find(f => f === shift.expected && !visitors.some(v => v.c === f) && (!f.rides || shift.mount?.ready)) ?? friends.find(f => (!f.rides || shift.mount?.ready && shift.may(f)) && !visitors.some(v => v.c === f) && f.visits.some(h => clock.hour >= h && clock.hour < h + 3.5 && came.get(f) !== clock.day + '/' + h));
   const personFor = c => { if (!people.has(c)) { const person = makePerson(c.look); person.group.visible = false; people.set(c, person); shift.onPerson(c, person); scene.add(person.group); } return people.get(c); };
 
   const itemMesh = key => { if (!items.has(key)) items.set(key, key === 'bag' ? makeBag() : makeItem(products[key]).mesh); return items.get(key).clone(); };
@@ -172,6 +172,7 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
     else if (v.order.lines.some(l => l.scanned && !l.refused && !l.propane)) v.person.hold(itemMesh('bag'));
     shift.changed();
     if (v.fix) yield* repair(v);
+    const gift = served && v.c.rides && shift.gift?.(v); if (gift) { yield* wait(2); gift(); yield* wait(3); }   // something from her bag
     if (v.done?.fuel) { p.state = 'ready'; yield* fuel(v, v.done.fuel); }
     yield* leave(v);
   }
@@ -184,7 +185,7 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
     if (c.visits) {
       const h = Math.max(...c.visits.filter(h => clock.hour >= h)); came.set(c, clock.day + '/' + h);
       const other = pick(c.likes.filter(k => k !== c.always)), early = h >= 5 && h < 11;
-      return { plan: 'shop', keys: early ? [other, 'coffee'] : Math.random() < 0.5 ? [c.always, other] : [c.always], gas: Math.random() < 0.3 ? pick([2000, 3000]) : 0, cash: Math.random() < c.pays };
+      return { plan: 'shop', keys: early ? [other, 'coffee'] : Math.random() < 0.5 ? [c.always, other] : [c.always], gas: !c.rides && Math.random() < 0.3 ? pick([2000, 3000]) : 0, cash: Math.random() < c.pays };
     }
     // The first ones teach one thing each: ringing up, then gas paid for in the store. The third pays at the pump, so there is nothing to do
     if (count === 1) return { plan: 'shop', keys: ['coffee', 'pretzels'], gas: 0, cash: true };
@@ -211,20 +212,22 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
     const early = count < 3, i = deck.findIndex(c => !visitors.some(v => v.c === c) && !(early && c.age < 21));
     if (i < 0 && !friend) { deck = []; return false; }
     const [c] = friend ? [friend] : deck.splice(i, 1), p = pick(free), todo = plan(c);
-    const v = { c, name: c.name, pump: p, plan: todo.plan, person: personFor(c), car: traffic.make(c.car), x: 0, y: 0, z: 0, yaw: Math.PI, speed: 0, gone: true, waited: 0, words: '', until: 0,
+    const v = { c, name: c.name, pump: p, plan: todo.plan, person: personFor(c), car: c.rides ? null : traffic.make(c.car), x: 0, y: 0, z: 0, yaw: Math.PI, speed: 0, gone: true, waited: 0, words: '', until: 0,
       clock: () => shift.time,
       say(words, seconds = 4) { v.words = words; v.spoke = shift.time; v.until = shift.time + seconds; } };
+    v.car ??= shift.mount.ride(v); if (c === shift.expected) shift.expected = null;
     v.person.group.visible = false; v.person.hold(null);
     if (todo.plan === 'shop') {
       v.order = { lines: todo.keys.map(key => ({ key, ...products[key] })), gas: todo.gas, pump: p.number, cash: todo.cash, id: idFor(c) };
       v.gasWords = todo.gas ? ` And $${todo.gas / 100} on pump ${p.number}, please.` : '';
       v.wants = !!c.deal && Math.random() < 0.3 && !(c.fix && trouble.worst()) && !omen(c);   // regulars ask for a discount now and then
       v.ask = (c.fix && trouble.worst() ? c.fix.notice : omen(c) ? omen(c) : v.wants ? pick(c.deal.ask) : pick(greetings(v))) + v.gasWords;
+      const own = c.rides && shift.askFor?.(v); if (own) { v.ask = own; v.wants = false; }
     }
     // Now and then somebody needs propane. The regulars still do their shopping after it
     const wants = count > 4 && !stalker.on && todo.plan === 'shop' && !visitors.some(o => o.propane) ? shift.shop?.wanted(c, clock.hour, !!friend) : null;
     if (wants) { v.propane = wants; v.wants = false; v.order.gas = 0; v.gasWords = ''; if (!friend) v.order.lines = v.order.lines.slice(0, Math.random() < 0.3 ? 1 : 0); }
-    if (friend) notify(c.fix && trouble.worst() ? `${c.name} is here! He can fix ${trouble.worst().places ? 'the ' : ''}${trouble.worst().name}.` : `${c.name} is here!`);
+    if (friend) notify(c.rides ? `${c.name} is on her way, on Artex. Give her a minute. Or two.` : c.fix && trouble.worst() ? `${c.name} is here! He can fix ${trouble.worst().places ? 'the ' : ''}${trouble.worst().name}.` : `${c.name} is here!`);
     p.state = 'coming'; p.visitor = v;
     v.life = life(v); v.life.next();
     visitors.push(v);
@@ -232,7 +235,8 @@ export function makeShift({ scene, world, layout, customers, friends = [], produ
   }
 
   const shift = {
-    greetings, eyes: null, others: [], closed: false, trouble, haunt, stalker,
+    greetings, personFor, eyes: null, others: [], expected: null, may: () => true,   // expected: a friend who comes next, whatever the hour
+     closed: false, trouble, haunt, stalker,
     // Odds and Ends: once per visit, Danny hands over something from his pockets
     canOdds: v => !!v?.c.odds && !v.gone && !v.gave && (!v.sale || v.sale.step === 'scan'),
     // Two things instead of one while his friend Eric is around too

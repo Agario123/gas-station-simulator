@@ -3,8 +3,10 @@
 export const artex = {
   name: 'Artex',
   colors: { coat: '#2b272c', shade: '#211e23', mane: '#17151a', gray: '#8b8587', hoof: '#4d463f' },
+  ridden: 1.15,                       // with Grandma Theresa on his back. He would deny it
   pace: 0.75,                         // meters a second. He has no other speed
   field: { x0: -60, x1: -9, z0: -95, z1: -61 },
+  rides: 0.3,                         // how often Grandma Theresa gets on for a round of the field
   graze: [9, 26],                     // real seconds before he bothers to move again
   // ---- Biting. First his ears go flat. That is your warning ----
   bite: { hurts: 5, warning: 0.95, reach: 0.95, rest: 9, chance: 0.42, tame: 0.02 },   // chance: per second while you stand in front of his face. tame: the same, once he trusts you
