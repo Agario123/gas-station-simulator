@@ -34,11 +34,12 @@ export function makePlayer(person, world, limits, start) {
   });
   p.blocked = blocked;
   // Ramps are higher at one end
-  const topOf = (c, x, z) => c.slope ? c.y1 * Math.max(0, Math.min(1, c.slope > 0 ? (x - c.x0) / (c.x1 - c.x0) : (c.x1 - x) / (c.x1 - c.x0))) : c.y1;
+  const along = (c, x, z) => { const [v, a, b] = c.axis === 'x' ? [x, c.x0, c.x1] : [z, c.z0, c.z1]; return (c.slope > 0 ? v - a : b - v) / (b - a); };
+  const topOf = (c, x, z) => c.slope ? c.y1 * Math.max(0, Math.min(1, along(c, x, z))) : c.y1;
   const ramps = world.colliders.filter(c => c.slope), rampAt = (x, z) => ramps.find(c => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1);
   // Stay on a ramp while going up or down it, and remember how fast you climb: that is what throws you off the end
   let climb = 0;
-  const follow = (dx, dz, dt) => { if (p.air || !ramps.length || p.solids !== world.colliders) return; const c = rampAt(p.x, p.z), y = c && topOf(c, p.x, p.z); if (c && Math.abs(y - p.y) < STEP + 0.05) { p.y = y; climb = dt > 0 ? c.slope * dx / dt * c.y1 / (c.x1 - c.x0) : 0; } else if (p.y < 0.1) climb = 0; };
+  const follow = (dx, dz, dt) => { if (p.air || !ramps.length || p.solids !== world.colliders) return; const c = rampAt(p.x, p.z), y = c && topOf(c, p.x, p.z); if (c && Math.abs(y - p.y) < STEP + 0.05) { p.y = y; climb = dt > 0 ? c.slope * (c.axis === 'x' ? dx : dz) / dt * c.y1 / (c.axis === 'x' ? c.x1 - c.x0 : c.z1 - c.z0) : 0; } else if (p.y < 0.1) climb = 0; };
   const floorAt = (x, z) => {
     let top = 0;
     for (const c of p.solids)
@@ -141,7 +142,7 @@ export function makePlayer(person, world, limits, start) {
     // Tilt: nose up when rising, down when falling, and along curbs
     const fx = -Math.sin(bike.yaw) * 0.5, fz = -Math.cos(bike.yaw) * 0.5;
     const on = !p.air && rampAt(p.x, p.z); bike.flat = near(bike.flat, on ? 1 : 0, dt * 14);
-    const tilt = on ? Math.atan2(on.y1, on.x1 - on.x0) * on.slope * -Math.sin(bike.yaw) : p.air ? Math.max(-0.3, Math.min(0.42, vy * 0.085)) : Math.atan2(floorAt(p.x + fx, p.z + fz) - floorAt(p.x - fx, p.z - fz), 1) + squat * 0.1;
+    const tilt = on ? Math.atan2(on.y1, on.axis === 'x' ? on.x1 - on.x0 : on.z1 - on.z0) * on.slope * -(on.axis === 'x' ? Math.sin(bike.yaw) : Math.cos(bike.yaw)) : p.air ? Math.max(-0.3, Math.min(0.42, vy * 0.085)) : Math.atan2(floorAt(p.x + fx, p.z + fz) - floorAt(p.x - fx, p.z - fz), 1) + squat * 0.1;
     bike.pitch = near(bike.pitch, tilt, dt * 9); bike.lean = near(bike.lean, bike.steer * Math.min(0.5, Math.abs(bike.speed) * 0.05), dt * 8);
     Object.assign(bike, { x: p.x, y: p.y - dip * 0.3, z: p.z, lift: p.air ? p.y - support() : 0 }); p.facing = bike.yaw;
     p.rush = near(p.rush, Math.max(0, Math.min(1.6, (Math.abs(bike.speed) - 7) / 4.4)), dt * 5); dip *= Math.max(0, 1 - dt * 9);
@@ -178,7 +179,7 @@ export function makePlayer(person, world, limits, start) {
     for (let i = 0; i < steps; i++) {
       const nx = p.x + vx * dt / steps; if (blocked(nx, p.z)) vx = 0; else p.x = nx;
       const nz = p.z + vz * dt / steps; if (blocked(p.x, nz)) vz = 0; else p.z = nz;
-      follow(vx * dt / steps, 0, dt / steps);
+      follow(vx * dt / steps, vz * dt / steps, dt / steps);
     }
     rise(dt, input.takeJump());
     speed = dt > 0 ? Math.hypot(p.x - oldX, p.z - oldZ) / dt : 0;

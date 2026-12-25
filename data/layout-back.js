@@ -23,9 +23,9 @@ export const back = {
     { kind: 'roadsign', x: -78.5, z: -133.6, turn: 0, style: 'name', text: 'OLD MILL RD' }, { kind: 'roadsign', x: 78, z: -135.6, turn: 0, style: 'name', text: 'OLD MILL RD' },
     { kind: 'woodsign', x: -67.2, z: -137, turn: 0, text: ['THERE IS NO MILL', 'PLEASE STOP ASKING'] },
 
-    // Jumps for the bike, in one long line right behind the store. You can ride it both ways
-    { kind: 'bikejump', x: 18, z: -49, w: 3, l: 2.6, h: 0.75, gap: 2, run: 9 }, { kind: 'bikejump', x: -26, z: -49, w: 3.6, l: 4.6, h: 1.5, gap: 4.5, run: 12 },
-    { kind: 'woodsign', x: 33, z: -53.5, turn: 0, text: ['BIKE JUMPS', 'NOBODY BUILT THESE'] },
+    // Jumps for the bike, side by side between the hay field and the crop rows. You can ride them both ways
+    { kind: 'bikejump', x: 2.5, z: -78, turn: 1, w: 3, l: 2.6, h: 0.75, gap: 2, run: 9 }, { kind: 'bikejump', x: 12.5, z: -78, turn: 1, w: 3.6, l: 4.6, h: 1.5, gap: 4.5, run: 12 },
+    { kind: 'woodsign', x: 7.5, z: -57, turn: 0, text: ['BIKE JUMPS', 'NOBODY BUILT THESE'] },
 
     pond, { kind: 'woodsign', x: -13.2, z: -178.6, turn: 0, text: ['NO SWIMMING', 'IT WAS HERE FIRST'] }, { kind: 'rowboat', x: -29.5, z: -178.3, turn: 0.7 },
     corn, { kind: 'lawnchair', x: 56, z: -212, turn: 3 },
