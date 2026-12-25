@@ -49,15 +49,21 @@ export function makeBike(scene, home, saved) {
   const shade = new THREE.Mesh(new THREE.CircleGeometry(0.5, 18).rotateX(-Math.PI / 2).scale(0.55, 1, 1.75), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.24, depthWrite: false }));
   shade.rotation.order = 'YXZ'; group.add(frame, kick, front, wheels[1], beam); scene.add(group, shade);
 
+  const middle = new THREE.Vector3();
   const bike = {
-    group, x: home.x, y: home.y, z: home.z, yaw: home.yaw, speed: 0, steer: 0, lean: 0, pitch: 0, lift: 0, ridden: false,
+    group, x: home.x, y: home.y, z: home.z, yaw: home.yaw, speed: 0, steer: 0, lean: 0, pitch: 0, lift: 0, ridden: false, flat: 0,
+    flip: 0, spin: 0, bars: 0, wheel: 0, nose: 0, hands: 0, fly: 0, down: 0, side: 1, fell: 0,   // tricks, see tricks.js
     goHome() { Object.assign(bike, { x: home.x, y: home.y, z: home.z, yaw: home.yaw, speed: 0, steer: 0, lean: 0, pitch: 0, lift: 0 }); bike.show(0); },
     // The space it takes up, so people walk around it
     get box() { return { x0: bike.x - 0.5, x1: bike.x + 0.5, z0: bike.z - 0.5, z1: bike.z + 0.5 }; },
     show(dt, night = false) {
       const stand = bike.ridden ? 0 : 0.12;
-      group.position.set(bike.x, bike.y + Math.abs(Math.sin(bike.pitch)) * AXLE, bike.z); group.rotation.set(bike.pitch, bike.yaw, bike.lean + stand, 'YXZ');
-      kick.visible = !bike.ridden; front.rotation.y = bike.ridden ? bike.steer * 0.5 : 0.45;
+      bike.fell += ((bike.down > 0.35 ? 1 : 0) - bike.fell) * Math.min(1, dt * 10);
+      const pitch = bike.pitch + bike.wheel + bike.nose, lean = bike.lean + stand + bike.fell * bike.side * 1.35;
+      group.position.set(bike.x, bike.y + Math.abs(Math.sin(pitch)) * AXLE * (1 - bike.flat) + bike.fell * 0.12, bike.z); group.rotation.set(pitch, bike.yaw + bike.spin, lean, 'YXZ');
+      // A flip turns around the middle of the bike and the rider, not around the wheels
+      if (bike.flip) { middle.set(0, 0.85, 0).applyQuaternion(group.quaternion); group.position.add(middle); group.rotateX(bike.flip); group.position.sub(middle.set(0, 0.85, 0).applyQuaternion(group.quaternion)); }
+      kick.visible = !bike.ridden; front.rotation.y = bike.ridden ? bike.steer * 0.5 * (1 - bike.fell) + bike.bars + bike.fell * 0.7 : 0.45;
       for (const w of wheels) w.rotation.x -= bike.speed * dt / WHEEL;
       shade.position.set(bike.x, bike.y - bike.lift + 0.022, bike.z); shade.rotation.y = bike.yaw;
       beam.visible = night && bike.ridden && bike.lift < 0.05;

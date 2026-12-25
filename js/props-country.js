@@ -52,6 +52,18 @@ export const countryProps = {
       b.box(x, r * 1.4 - 0.05, z, 0.04, 0.1, 0.04, '#5f7a35', deco); for (let k = 0; k < 3; k++) b.blob(x + Math.cos(i + k * 2) * r * 1.7, 0.05, z + Math.sin(i + k * 2) * r * 1.7, 0.2, 0.06, 0.16, k % 2 ? '#5c8437' : '#4f7532'); if (r > 0.3) b.collide(x, 0, z, r * 1.6, r * 1.5, r * 1.6);
     }
   },
+  // Two wooden ramps back to back with a gap between them, along x. Colliders with 'slope' are higher at one end
+  bikejump(b, t) {
+    const { w, l, h, gap, run } = t, long = Math.hypot(l, h), tilt = Math.atan2(h, l); let n = 0;
+    const strip = (x0, x1, k, y, color) => b.flat([[x0, -k], [x0 + 0.6, k * 0.9], [x1 - 0.8, k], [x1, -k * 0.8]].map(([x, z]) => [t.x + x, t.z + z]), y, color, { look: 'earth' }), end = gap / 2 + l; strip(-end - run, end + run, w * 0.42, -0.04, '#93774d'); strip(-end - run + 1, end + run - 1.4, w * 0.24, -0.034, '#a98b5e');
+    for (const s of [-1, 1]) {
+      const mid = s * (gap / 2 + l / 2), put = (g, color) => b.add(b.place(g.rotateZ(-s * tilt), mid, h / 2, 0), color, 'solid'), boards = Math.round(long / 0.3);
+      for (let i = 0; i < boards; i++) put(new THREE.BoxGeometry(long / boards - 0.015, 0.05, w - (i * 7 % 3) * 0.03).translate((i + 0.5) / boards * long - long / 2, -0.025, 0), ['#b08a5c', '#a37e51', '#b99669', '#9a764b'][n++ * 5 % 4]);
+      for (const z of [-1, 1]) { put(new THREE.BoxGeometry(long, 0.14, 0.07).translate(0, -0.11, z * (w / 2 - 0.12)), '#7d5a3a'); for (const k of [0.1, 0.55]) { const x = s * (gap / 2 + l * k), y = h * (1 - k) - 0.12; b.box(x, -0.06, z * (w / 2 - 0.12), 0.1, y + 0.06, 0.1, '#7d5a3a', deco); } }
+      b.box(s * (gap / 2 + 0.1), h * 0.45, 0, 0.05, 0.12, w - 0.3, '#7d5a3a', deco); b.box(s * (gap / 2 + 0.05), h - 0.14, 0, 0.06, 0.1, w, '#d8433a', deco);
+      const x = t.x + mid; b.colliders.push({ x0: x - l / 2, x1: x + l / 2, z0: t.z - w / 2, z1: t.z + w / 2, y0: 0, y1: h, slope: -s });
+    }
+  },
   woodsign(b, t) { for (const x of [-0.72, 0.72]) b.box(x, -0.06, 0, 0.1, 1.55, 0.1, 'wood'); b.box(0, 0.8, 0.03, 1.9, 0.72, 0.05, '#7d5a3a', deco); b.sign(0, 1.16, 0.062, 1.8, 0.62, t.text, { bg: '#8a6744', fg: '#f3ead2' }); },
   rowboat(b) {
     const side = (s, x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), g = new THREE.BoxGeometry(0.05, 0.42, L + 0.04).rotateZ(-s * 0.3).rotateY(Math.atan2(x1 - x0, z1 - z0)); b.add(b.place(g, (x0 + x1) / 2, 0.2, (z0 + z1) / 2), '#b9b2a0', 'solid'); };

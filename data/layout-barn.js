@@ -19,7 +19,7 @@ export const barnLayout = {
     // In the storage spaces at the front
     { kind: 'quad', x: x - 3.7, z: front - 2.6, turn: 1.1 }, { kind: 'scooter', x: x - 3.3, z: front - 5.4, turn: 0.85 },
     { kind: 'strawbales', x: x + 4.4, z: front - 3.4, rows: 3, cols: 4 }, { kind: 'feedcart', x: x + 3, z: front - 6.3, turn: 3.2 },
-    // Around the front: stones along the wall, an old stump, and the cars nobody came back for
+    // Around the front: stones along the wall, and an old stump
     { kind: 'stones', x: x + 4.1, z: front + 0.35 }, { kind: 'stones', x: x - 4.2, z: front + 0.3 },
     // Around the back, by the pasture
     { kind: 'farmgate', x: x - 3.9, z: rear - 0.35, turn: 2, lean: true }, { kind: 'trough', x: x + 3.9, z: rear - 1.2 }, { kind: 'feedcart', x: x - 5, z: rear - 3, turn: 2.6 },
@@ -27,6 +27,4 @@ export const barnLayout = {
     { kind: 'fence', from: [-132, -302], to: [-132, -290] }, { kind: 'fence', from: [-132, -287], to: [-132, rear] }, { kind: 'fence', from: [-132, rear], to: [x + w / 2, rear] }, { kind: 'trough', x: -163, z: -288, turn: 1 }, { kind: 'strawbales', x: -137, z: -296, rows: 1, cols: 2 },
     { kind: 'woodsign', x: -120.5, z: -208.4, turn: 1, text: ["THERESA'S BARN", 'HE BITES. SO DO I.'] },
   ],
-  // Old cars in the weeds beside the barn: [kind, color], x, z, which way
-  cars: [[['suv', '#d8d9d4'], -139.5, -238, 0.1], [['pickup', '#4d5a62'], -139.2, -247, 3.2], [['sedan', '#8d8a80'], -139.8, -255.5, 0.05]],
 };

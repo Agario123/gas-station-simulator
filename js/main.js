@@ -7,6 +7,8 @@ import { makeBunker } from './bunker.js';
 import { makeMixer, makeBuzz } from './drinks.js';
 import { makeRoads } from './roads.js';
 import { makeBike } from './bike.js';
+import { makeTricks } from './tricks.js';
+import { words as trickWords, trickList } from '../data/tricks.js';
 import { makeCoin } from './coin.js';
 import { makeMenu } from './menu.js';
 import { makeSaves } from './saves.js';
@@ -54,7 +56,7 @@ async function start(hot) {
 
   const slade = makeSelf(saved?.me);   // you. Slade, unless you changed that
   scene.add(slade.group); const asFound = saved?.me ? null : slade.choices;
-  const input = makeInput($('game'), $('stick'), $('knob'), $('jump'), $('sprint'));
+  const input = makeInput($('game'), $('stick'), $('knob'), $('jump'), $('sprint'), $('trick'));
   const player = makePlayer(slade, world, limits, layout.start);
   if (saved?.at) {
     Object.assign(player, saved.at);
@@ -101,10 +103,11 @@ async function start(hot) {
 
   // ---- The electric bike ----
   const bike = makeBike(scene, layout.bike, saved?.bike);
+  const tricks = player.tricks = makeTricks({ bike, chip: $('stunt'), notify: screen.notify, health, reward: (cents, words) => { shift.totals.tips += cents; shift.changed(); sound.cash(); screen.notify(words, 'trick'); } });
   let told = false;
   const riding = on => {
     document.body.classList.toggle('riding', on); $('jump').textContent = on ? 'Hop' : 'Jump'; $('sprint').textContent = on ? 'Boost' : 'Sprint';
-    if (on && !told) { told = true; screen.notify('Tap Hop for a bunny hop. Hold it, then let go, for a bigger one.', 'bike'); }
+    if (on && !told) { told = true; screen.notify('Tap Hop for a bunny hop. Hold it, then let go, for a bigger one.', 'bike'); screen.notify(trickWords.first, 'trick'); }
   };
   const getOff = () => { player.dismount(); riding(false); };
   const passing = makeRoads(scene, world, roads); shift.near = roads.nearStore;
@@ -158,7 +161,7 @@ async function start(hot) {
   const choice = () => {
     if (atWork() || bunker.pooling || stalker.held || fainting) return null;
     const odd = bunker.choice(); if (odd || bunker.inside) return odd?.wait ? null : odd;
-    if (player.bike) return player.air ? null : { label: 'Get off', act: getOff };
+    if (player.bike) return player.air || tricks.busy ? null : { label: 'Get off', act: getOff };
     if (stalker.hiding) return { label: 'Come out', act: () => { stalker.unhide(); sound.tap(); } };
     const nook = stalker.hideNear(player); if (nook) return { label: nook.label, act: () => stalker.hide(nook) };
     if (stalker.near(player)) return { label: stalker.label(), act: stalker.flip };
@@ -193,7 +196,7 @@ async function start(hot) {
   // ---- Saving. The game saves itself now and then, but never in the middle of a haunting: that would let you skip it ----
   const state = () => ({
     slot: saves.slot, when: Date.now(), playing: document.body.classList.contains('playing'), shift: shift.save(), trevor: trevor.save(), rooster: rooster.save(), artex: artex.save(), me: slade.choices, health: health.save(), closed: shift.closed,
-    bunker: bunker.memory.keep(), totals: shift.totals, clock: clock.save(), pocket: haunt.pocket, bike: { x: bike.x, y: bike.y - bike.lift, z: bike.z, yaw: bike.yaw },
+    bunker: bunker.memory.keep(), totals: shift.totals, clock: clock.save(), pocket: haunt.pocket, bike: { x: bike.x, y: bike.y - bike.lift, z: bike.z, yaw: bike.yaw, best: bike.best, landed: bike.landed, prized: bike.prized },
     at: { ...(bunker.inside || player.script ? { x: hideout.secret.x + 1.2, z: hideout.secret.z } : { x: player.x, z: player.z }), yaw: player.yaw, pitch: player.pitch, facing: player.facing, view: player.view },
   });
   let unsaved = 0;
@@ -209,7 +212,7 @@ async function start(hot) {
   // ---- Your character: the first time you play, in the bathroom mirror, or from the menu ----
   const maker = makeMaker({ $, renderer, self: slade, done: me => { if (document.body.classList.contains('playing')) save(); else saves.patch({ me }); } });
 
-  const menu = makeMenu({ $, closed, saves, save, trevor, maker, clock, below: () => bunker.inside, shift, sound, fetchBike: () => { if (bunker.inside) return screen.notify('The bike will wait up there.', 'bike'); if (bike.ridden) getOff(); bike.goHome(); screen.notify('Your bike is back beside the ice machines.', 'bike'); } });
+  const menu = makeMenu({ $, stunts: () => trickList(tricks.landed(), bike.best), closed, saves, save, trevor, maker, clock, below: () => bunker.inside, shift, sound, fetchBike: () => { if (bunker.inside) return screen.notify('The bike will wait up there.', 'bike'); if (bike.ridden) getOff(); bike.goHome(); screen.notify('Your bike is back beside the ice machines.', 'bike'); } });
   haunt.changed();
   $('ouch').addEventListener('click', () => { menu.toggle(false); health.hurt(40, 'Just testing.', { alone: true, least: 1 }); });
   $('gobarn').addEventListener('click', () => { menu.toggle(false); if (bunker.inside || player.bike) return screen.notify('Climb out or get off the bike first.', 'chore'); Object.assign(player, { x: -150, z: -207, y: 0, yaw: 0 }); });
@@ -319,7 +322,7 @@ async function start(hot) {
 
   window.claude?.hot?.snapshot?.(() => saves.leaving ? {} : state());
   const ahead = () => { if (shift.prepare()) setTimeout(ahead, 140); else { trevor.prepare(); rooster.prepare(); artex.prepare(); } }; setTimeout(ahead, 400);
-  window.game = { scene, player, renderer, world, shift, register, camera, clock, sound, bike, slade, passing, bunker, buzz, mixer, menu, save, saves, trevor, rooster, artex, theresa, mender, maker, filler, health, grill, closed };
+  window.game = { scene, player, renderer, world, shift, register, camera, clock, sound, bike, slade, passing, bunker, buzz, mixer, menu, save, saves, trevor, rooster, artex, theresa, mender, tricks, maker, filler, health, grill, closed };
 }
 
 const boot = data => start(data).catch(err => {

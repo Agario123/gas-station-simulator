@@ -17,11 +17,15 @@ const within = (b, x, z) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
 export const busy = (x, z) => within(barnLayout.box, x, z) || within(barnLayout.path, x, z) || toRoad(x, z) < 9 || Math.hypot((x - pond.x) / (pond.rx + 6), (z - pond.z) / (pond.rz + 6)) < 1 || inBox(corn, x, z, 5) || inBox(patch, x, z, 5);
 
 export const back = {
-  wrecks: barnLayout.cars, edge: -310,      // how far back you can go
+  edge: -310,      // how far back you can go
   things: [
     { kind: 'dirtroad', points: dirt, w: 3.8 },
     { kind: 'roadsign', x: -78.5, z: -133.6, turn: 0, style: 'name', text: 'OLD MILL RD' }, { kind: 'roadsign', x: 78, z: -135.6, turn: 0, style: 'name', text: 'OLD MILL RD' },
     { kind: 'woodsign', x: -67.2, z: -137, turn: 0, text: ['THERE IS NO MILL', 'PLEASE STOP ASKING'] },
+
+    // Jumps for the bike, in one long line right behind the store. You can ride it both ways
+    { kind: 'bikejump', x: 18, z: -49, w: 3, l: 2.6, h: 0.75, gap: 2, run: 9 }, { kind: 'bikejump', x: -26, z: -49, w: 3.6, l: 4.6, h: 1.5, gap: 4.5, run: 12 },
+    { kind: 'woodsign', x: 33, z: -53.5, turn: 0, text: ['BIKE JUMPS', 'NOBODY BUILT THESE'] },
 
     pond, { kind: 'woodsign', x: -13.2, z: -178.6, turn: 0, text: ['NO SWIMMING', 'IT WAS HERE FIRST'] }, { kind: 'rowboat', x: -29.5, z: -178.3, turn: 0.7 },
     corn, { kind: 'lawnchair', x: 56, z: -212, turn: 3 },

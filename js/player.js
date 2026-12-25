@@ -24,6 +24,7 @@ export function makePlayer(person, world, limits, start) {
   const blocked = (x, z, yaw) => feet(x, z, yaw).some(([x, z, r], i) => {
     if (x < limits.minX || x > limits.maxX || z < limits.minZ || z > limits.maxZ) return true;
     return p.solids.some(c => {
+      if (c.slope && topOf(c, x, z) <= p.y + STEP) return false;
       // A shelf top too close to the ceiling is no place to stand
       if (c.y1 > p.y + 0.02 && c.y1 > 1.4 && c.y1 <= p.y + STEP && x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r && p.solids.some(o => o.y0 > c.y1 + 0.5 && o.y0 < c.y1 + TALL && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1)) return !leaving(c, i, x, z, r);
       if (c.y1 <= p.y + STEP || c.y0 >= p.y + 1.7) return false;
@@ -32,15 +33,21 @@ export function makePlayer(person, world, limits, start) {
     });
   });
   p.blocked = blocked;
+  // Ramps are higher at one end
+  const topOf = (c, x, z) => c.slope ? c.y1 * Math.max(0, Math.min(1, c.slope > 0 ? (x - c.x0) / (c.x1 - c.x0) : (c.x1 - x) / (c.x1 - c.x0))) : c.y1;
+  const ramps = world.colliders.filter(c => c.slope), rampAt = (x, z) => ramps.find(c => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1);
+  // Stay on a ramp while going up or down it, and remember how fast you climb: that is what throws you off the end
+  let climb = 0;
+  const follow = (dx, dz, dt) => { if (p.air || !ramps.length || p.solids !== world.colliders) return; const c = rampAt(p.x, p.z), y = c && topOf(c, p.x, p.z); if (c && Math.abs(y - p.y) < STEP + 0.05) { p.y = y; climb = dt > 0 ? c.slope * dx / dt * c.y1 / (c.x1 - c.x0) : 0; } else if (p.y < 0.1) climb = 0; };
   const floorAt = (x, z) => {
     let top = 0;
     for (const c of p.solids)
-      if (c.y1 <= p.y + STEP && c.y1 > top && x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1) top = c.y1;
+      if (x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1) { const y = topOf(c, x, z); if (y <= p.y + STEP && y > top) top = y; }
     return top;
   };
   // The same, but counts anything under any part of the feet. So an edge holds you, and you never drop halfway into a shelf
   const over = c => feet(p.x, p.z).some(([x, z, r]) => { const dx = x - Math.max(c.x0, Math.min(x, c.x1)), dz = z - Math.max(c.z0, Math.min(z, c.z1)); return dx * dx + dz * dz < r * r; });
-  const support = () => { let top = floorAt(p.x, p.z); for (const c of p.solids) if (c.y1 <= p.y + STEP && c.y1 > top && over(c)) top = c.y1; return top; };
+  const support = () => { let top = floorAt(p.x, p.z); for (const c of p.solids) if (!c.slope && c.y1 <= p.y + STEP && c.y1 > top && over(c)) top = c.y1; return top; };
   const ceiling = () => { let low = Infinity; for (const c of p.solids) if (c.y0 >= p.y + TALL - 0.001 && c.y0 < low && over(c)) low = c.y0; return low; };
   // Up and down
   let power = JUMP;
@@ -52,16 +59,16 @@ export function makePlayer(person, world, limits, start) {
     if (wants) { asked = 0; power = push; } else asked += dt;
     left = p.air ? left + dt : 0;
     // A press just before landing, or just after walking off an edge, still counts
-    if (asked < 0.13 && (!p.air || (left < 0.1 && vy <= 0))) { vy = power * p.mod.jump; p.air = true; asked = left = 9; sound.jump(); }
+    if (asked < 0.13 && (!p.air || (left < 0.1 && vy <= 0))) { vy = power * p.mod.jump + Math.max(0, climb); climb = 0; p.air = true; asked = left = 9; sound.jump(); }
     if (p.air) {
       const top = ceiling() - TALL, floor = support();   // look for the floor before falling, so nothing slips past between two frames
       p.y += vy * dt - gravity * dt * dt / 2; vy -= gravity * dt;
       if (p.y > top - 0.002) { p.y = top - 0.002; vy = Math.min(0, vy); }
-      if (vy <= 0 && p.y <= floor) { p.air = false; p.y = Math.max(p.y, floor - STEP + 0.02); dip = Math.min(0.16, -vy * 0.022); if (vy < -2.5) sound.land(); if (vy < -8) p.fell?.(-vy); vy = 0; }
+      if (vy <= 0 && p.y <= floor) { p.air = false; p.y = Math.max(p.y, floor - STEP + 0.02); dip = Math.min(0.16, -vy * 0.022); if (vy < -2.5) sound.land(); if (vy < (p.bike ? -13 : -8)) p.fell?.(-vy); vy = 0; }
     } else {
       let floor = floorAt(p.x, p.z);
       if (p.y - floor > STEP + 0.02) floor = support();
-      if (p.y - floor > STEP + 0.02) { p.air = true; vy = 0; } else p.y += (floor - p.y) * Math.min(1, dt * 14);
+      if (p.y - floor > STEP + 0.02) { p.air = true; vy = Math.max(0, climb); climb = 0; } else p.y += (floor - p.y) * Math.min(1, dt * 14);
     }
   };
   // How far the camera can back up before it would go through something
@@ -96,17 +103,17 @@ export function makePlayer(person, world, limits, start) {
     const { bike } = p, y = bike.yaw, at = { x: p.x, z: p.z }; p.bike = null;
     const spot = [[-Math.cos(y), Math.sin(y)], [Math.cos(y), -Math.sin(y)], [Math.sin(y) * 1.5, Math.cos(y) * 1.5], [-Math.sin(y) * 1.5, -Math.cos(y) * 1.5]].find(([dx, dz]) => [0.25, 0.5, 0.75].every(d => !blocked(at.x + dx * d, at.z + dz * d)));
     if (spot) { p.x += spot[0] * 0.75; p.z += spot[1] * 0.75; }
-    Object.assign(bike, { ridden: false, speed: 0, steer: 0, lean: 0, lift: 0 }); vx = vz = 0; sound.motor(null); person.group.rotation.set(0, p.facing, 0);
+    p.tricks.reset(); Object.assign(bike, { ridden: false, nose: 0, flat: 0, speed: 0, steer: 0, lean: 0, lift: 0 }); vx = vz = 0; sound.motor(null); person.group.rotation.set(0, p.facing, 0);
   };
   function ride(dt, input) {
-    const { bike } = p, d = input.direction(), v = bike.speed, boost = input.sprint, top = boost ? BOOST : CRUISE;
+    const { bike } = p, { tricks } = p, down = bike.down > 0, d = down ? { x: 0, y: 0 } : input.direction(), tap = input.takeTrick?.() ?? false, v = bike.speed, boost = input.sprint, top = boost ? BOOST : CRUISE;
     const gas = d.y > 0.4 ? 0 : Math.max(-d.y, Math.abs(d.x) * 0.6), brake = d.y > 0.4 ? d.y : 0;
     bike.steer = near(bike.steer, -d.x, dt * 9);
     if (!p.air) {
-      const want = brake ? (v > 0.3 ? 0 : -2.6 * brake) : gas * top, rate = brake && v > 0.3 ? 17 : want > v ? (boost ? 13 : 9) : 4;
+      const want = brake ? (v > 0.3 ? 0 : -2.6 * brake) : gas * top, rate = brake && v > 0.3 ? (tricks.nosing ? 9 : 17) : want > v ? (boost ? 13 : 9) : 4;
       bike.speed += Math.max(-rate * dt, Math.min(rate * dt, want - v));
     }
-    const turn = bike.steer * Math.min(2.7, Math.abs(v) * 0.9) * (1 - 0.35 * Math.min(1, Math.abs(v) / BOOST)) * Math.sign(v) * (p.air ? 0.45 : 1) * dt;
+    const turn = bike.steer * Math.min(2.7, Math.abs(v) * 0.9) * (1 - 0.35 * Math.min(1, Math.abs(v) / BOOST)) * Math.sign(v) * (p.air ? tricks.busy ? 0 : 0.45 : 1) * dt;
     if (turn && !blocked(p.x, p.z, bike.yaw + turn)) { bike.yaw += turn; p.yaw += turn; }
     // Ease off before the edge of the map instead of slamming into it
     const nx = -Math.sin(bike.yaw) * Math.sign(bike.speed), nz = -Math.cos(bike.yaw) * Math.sign(bike.speed);
@@ -116,23 +123,25 @@ export function makePlayer(person, world, limits, start) {
     const steps = Math.max(1, Math.ceil(Math.abs(bike.speed) * dt / 0.08));
     for (let i = 0; i < steps && bike.speed; i++) {
       const go = bike.speed * dt / steps, mx = -Math.sin(bike.yaw) * go, mz = -Math.cos(bike.yaw) * go;
-      if (!blocked(p.x + mx, p.z + mz)) { p.x += mx; p.z += mz; continue; }
+      if (!blocked(p.x + mx, p.z + mz)) { p.x += mx; p.z += mz; follow(mx, mz, dt / steps); continue; }
       // Scrape along a wall and turn with it, or bounce off when hitting it head on
       const slide = Math.abs(mx) > Math.abs(mz) ? [mx, 0] : [0, mz], share = Math.hypot(...slide) / Math.abs(go);
       if (share > 0.8 && !blocked(p.x + slide[0], p.z + slide[1])) {
         p.x += slide[0]; p.z += slide[1]; bike.speed *= 0.99;
         const along = Math.atan2(-slide[0] * Math.sign(go), -slide[1] * Math.sign(go)), t = wrap(along - bike.yaw) * 0.15; if (!blocked(p.x, p.z, bike.yaw + t)) { bike.yaw += t; p.yaw += t; }
-      } else { if (Math.abs(bike.speed) > 3) { sound.land(); p.crashed?.(Math.abs(bike.speed)); } bike.speed *= Math.abs(bike.speed) > 3 ? -0.25 : 0; break; }
+      } else { if (Math.abs(bike.speed) > 3) { sound.land(); p.crashed?.(Math.abs(bike.speed)); if (tricks.now || bike.wheel > 0.3) tricks.fall(); } bike.speed *= Math.abs(bike.speed) > 3 ? -0.25 : 0; break; }
     }
     // Bunny hop: a tap is a small one
-    if (input.takeJump()) ready = true;
+    if (input.takeJump() && !down) ready = true; if (down) ready = false;
     let hop = false;
     if (input.away) ready = false; else if (ready && input.held) squat = Math.min(SQUAT, squat + dt); else if (ready) { hop = true; ready = false; }
     const push = 3.9 + squat / SQUAT; if (!ready && !hop) squat = Math.max(0, squat - dt * 4);
     rise(dt, hop, push, FLOAT); if (hop) squat = 0;
+    tricks.step(dt, { up: p.air, d, tap, held: input.gripping ?? false });
     // Tilt: nose up when rising, down when falling, and along curbs
     const fx = -Math.sin(bike.yaw) * 0.5, fz = -Math.cos(bike.yaw) * 0.5;
-    const tilt = p.air ? Math.max(-0.3, Math.min(0.42, vy * 0.085)) : Math.atan2(floorAt(p.x + fx, p.z + fz) - floorAt(p.x - fx, p.z - fz), 1) + squat * 0.1;
+    const on = !p.air && rampAt(p.x, p.z); bike.flat = near(bike.flat, on ? 1 : 0, dt * 14);
+    const tilt = on ? Math.atan2(on.y1, on.x1 - on.x0) * on.slope * -Math.sin(bike.yaw) : p.air ? Math.max(-0.3, Math.min(0.42, vy * 0.085)) : Math.atan2(floorAt(p.x + fx, p.z + fz) - floorAt(p.x - fx, p.z - fz), 1) + squat * 0.1;
     bike.pitch = near(bike.pitch, tilt, dt * 9); bike.lean = near(bike.lean, bike.steer * Math.min(0.5, Math.abs(bike.speed) * 0.05), dt * 8);
     Object.assign(bike, { x: p.x, y: p.y - dip * 0.3, z: p.z, lift: p.air ? p.y - support() : 0 }); p.facing = bike.yaw;
     p.rush = near(p.rush, Math.max(0, Math.min(1.6, (Math.abs(bike.speed) - 7) / 4.4)), dt * 5); dip *= Math.max(0, 1 - dt * 9);
@@ -169,6 +178,7 @@ export function makePlayer(person, world, limits, start) {
     for (let i = 0; i < steps; i++) {
       const nx = p.x + vx * dt / steps; if (blocked(nx, p.z)) vx = 0; else p.x = nx;
       const nz = p.z + vz * dt / steps; if (blocked(p.x, nz)) vz = 0; else p.z = nz;
+      follow(vx * dt / steps, 0, dt / steps);
     }
     rise(dt, input.takeJump());
     speed = dt > 0 ? Math.hypot(p.x - oldX, p.z - oldZ) / dt : 0;
@@ -184,16 +194,16 @@ export function makePlayer(person, world, limits, start) {
     } else {
       const { bike } = p; bike.show(dt, world.daylight.night > 0.3);
       person.group.position.copy(bike.group.position); person.group.rotation.copy(bike.group.rotation); person.group.translateZ(0.2);
-      person.animate(dt, 0, { ride: { steer: bike.steer, squat: Math.max(squat / SQUAT, dip * 5), air: p.air } });
+      person.animate(dt, 0, { ride: { steer: bike.steer, squat: Math.max(squat / SQUAT, dip * 5), air: p.air, hands: bike.hands, fly: bike.fly } });
     }
 
     if (dt > 0) { p.going.x = (p.x - fromX) / dt; p.going.z = (p.z - fromZ) / dt; }
     const size = p.mod.size * person.size; person.group.scale.setScalar(p.mod.size);   // tall people see more
     roll = near(roll, (p.bike ? p.bike.lean * 0.3 : 0) + Math.sin(wobble * 1.1) * drunk * 0.07, dt * 8);
-    camera.rotation.set(p.pitch, p.yaw, roll, 'YXZ');
+    const eyes = p.view === 'first' && p.bike; camera.rotation.set(p.pitch + (eyes ? eyes.wheel * 0.5 + eyes.nose * 0.5 + eyes.flip : 0), p.yaw + (eyes ? eyes.spin : 0), roll + (eyes ? eyes.fell * eyes.side * 0.7 : 0), 'YXZ');
     if (p.view === 'first') {
       if (!p.air) eye += Math.min(speed, 5.5) * dt * 2.6;
-      camera.position.set(p.x, p.y + (p.seat ? 1.22 : 1.62) * size - dip - (p.bike ? squat * 0.3 : 0) + Math.sin(eye * 2) * (0.018 + p.rush * 0.016) * (p.air ? 0 : Math.min(1, speed / 3)), p.z);
+      camera.position.set(p.x, p.y + (p.seat ? 1.22 : 1.62) * size - dip - (p.bike ? squat * 0.3 + p.bike.fell * 0.8 : 0) + Math.sin(eye * 2) * (0.018 + p.rush * 0.016) * (p.air ? 0 : Math.min(1, speed / 3)), p.z);
       person.group.visible = false;
     } else {
       const from = { x: p.x, y: p.y + (p.seat ? 1.3 : 1.65) * size, z: p.z }, cp = Math.cos(p.pitch);

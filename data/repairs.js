@@ -4,7 +4,7 @@ export const repairs = {
   roof: {
     game: 'nail', title: 'Loose roof panel', label: 'Climb up and fix the panel', at: [-145.75, 2.98, -243], ladder: [-143.45, 0, -243], spot: [-143.2, -243], eye: [-141.6, 4.7, -240.4], look: [-146, 3, -243.4],
     start: 'The nails are gone. The holes are very clean.',
-    ask: "Got a roof panel flapping, on the side with the dead cars. Sounds like applause all night. Take the ladder up and nail it down?", chip: 'Nail down the loose roof panel, by the old cars', hint: "Side of the barn, by the old cars. The ladder's up already. Don't ask who put it there.",
+    ask: "Got a roof panel flapping, on the right side of the barn. Sounds like applause all night. Take the ladder up and nail it down?", chip: 'Nail down the loose roof panel, right side of the barn', hint: "Right side of the barn, from the front. The ladder's up already. Don't ask who put it there.",
     fixed: 'The panel is down. Something under it sighs.', done: ["That's the eleventh time that one's been nailed down. Something in there likes the stars.", "Quiet as a church. I'll miss the applause."], pay: 2000, note: '$20 from Grandma Theresa, and a pat on the back that hurt a little.',
   },
   door: {

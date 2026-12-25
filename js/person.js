@@ -225,6 +225,9 @@ export function makePerson(look) {
         for (const [leg, shin, side] of [[legR, shinR, 1], [legL, shinL, -1]]) { leg.rotation.set(1.3 - a * 0.3 + q * 0.08, 0, side * 0.13); shin.rotation.x = -1.5 + a * 0.45 - q * 0.1; }
         chest.rotation.set(-0.22 - q * 0.3 - a * 0.12, 0, 0);
         armR.rotation.set(0.72 + q * 0.3 + ride.steer * 0.16, 0, 0.3); armL.rotation.set(0.72 + q * 0.3 - ride.steer * 0.16, 0, -0.3); foreR.rotation.set(0.75 + a * 0.1, 0, -0.1); foreL.rotation.set(0.75 + a * 0.1, 0, 0.1);
+        const { hands = 0, fly = 0 } = ride;   // tricks: arms out, or stretched out behind the bike
+        if (hands) { for (const [arm, fore, side] of [[armR, foreR, 1], [armL, foreL, -1]]) { arm.rotation.set(mix(arm.rotation.x, 0.35, hands), 0, side * mix(0.3, 2.1, hands)); fore.rotation.x = mix(fore.rotation.x, 0.15, hands); } chest.rotation.x += hands * 0.3; }
+        if (fly) { hips.position.y += fly * 0.38; hips.position.z += fly * 0.5; hips.rotation.x = -fly * 1.05; chest.rotation.x = mix(chest.rotation.x, -0.12, fly); for (const [leg, shin, side] of [[legR, shinR, 1], [legL, shinL, -1]]) { leg.rotation.set(mix(leg.rotation.x, -0.25, fly), 0, side * mix(0.13, 0.2, fly)); shin.rotation.x = mix(shin.rotation.x, -0.1, fly); } armR.rotation.x = mix(armR.rotation.x, 1.75, fly); armL.rotation.x = mix(armL.rotation.x, 1.75, fly); foreR.rotation.x = mix(foreR.rotation.x, 0.15, fly); foreL.rotation.x = mix(foreL.rotation.x, 0.15, fly); }
       } else { hips.position.z = 0; legR.rotation.z = legL.rotation.z = 0; }
 
       // In an armchair, or on a ladder

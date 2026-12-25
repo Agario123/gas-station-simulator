@@ -1,19 +1,20 @@
 // Touch: left side is a joystick, right side looks around. Keyboard and mouse work too.
-export function makeInput(surface, stick, knob, jumpButton, sprintButton) {
+export function makeInput(surface, stick, knob, jumpButton, sprintButton, trickButton) {
   const move = { x: 0, y: 0 }, look = { x: 0, y: 0 }, keys = new Set();
   const REACH = 62;
-  let hop = false, hold = null, dash = false, idle = 0;   // jump was pressed, the sprint button is on, seconds standing still
+  let stunt = false, grip = null, hop = false, hold = null, dash = false, idle = 0;   // jump was pressed, the sprint button is on, seconds standing still
   const setDash = on => { dash = on; sprintButton.setAttribute('aria-pressed', on); };
   const live = () => { const { classList } = document.body; return classList.contains('playing') && !classList.contains('working') && !classList.contains('pooling') && !classList.contains('paused'); };
   let moveId = null, lookId = null, cx = 0, cy = 0, lx = 0, ly = 0;
 
   const rest = () => { moveId = null; move.x = move.y = 0; stick.removeAttribute('style'); stick.classList.remove('on'); knob.style.transform = ''; };
-  const letGo = () => { rest(); lookId = null; keys.clear(); hop = false; hold = null; setDash(false); };
+  const letGo = () => { rest(); lookId = null; keys.clear(); hop = stunt = false; hold = grip = null; setDash(false); };
 
   // These work the moment a finger lands, also while other fingers move and look
   const press = (button, fn) => button.addEventListener('pointerdown', e => { e.preventDefault(); if (live()) fn(e); });
   press(jumpButton, e => { hop = true; hold = e.pointerId; });
-  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === hold) hold = null; });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === hold) hold = null; if (e.pointerId === grip) grip = null; });
+  press(trickButton, e => { stunt = true; grip = e.pointerId; });
   press(sprintButton, () => { idle = 0; setDash(!dash); });
 
   surface.addEventListener('pointerdown', e => {
@@ -46,7 +47,7 @@ export function makeInput(surface, stick, knob, jumpButton, sprintButton) {
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) surface.addEventListener(n, end);
   surface.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => {
-    keys.add(e.code);
+    keys.add(e.code); if (e.code === 'KeyF' && !e.repeat && live()) stunt = true;
     if (e.code === 'Space' && live()) { e.preventDefault(); if (!e.repeat) hop = true; }   // and never presses a button by accident
   });
   addEventListener('keyup', e => { if (e.code === 'Space' && live()) e.preventDefault(); });
@@ -68,6 +69,7 @@ export function makeInput(surface, stick, knob, jumpButton, sprintButton) {
     get sprint() { return dash || keys.has('ShiftLeft') || keys.has('ShiftRight'); },
     rest(dt) { const d = this.direction(); idle = Math.hypot(d.x, d.y) > 0.1 ? 0 : idle + dt; if (dash && idle > 1.5) setDash(false); },
     get held() { return hold !== null || keys.has('Space'); },
+    takeTrick() { const t = stunt; stunt = false; return t; }, get gripping() { return grip !== null || keys.has('KeyF'); },
     takeJump() { const h = hop; hop = false; return h; },
     takeLook() { const r = { x: look.x, y: look.y }; look.x = look.y = 0; return r; },
   };

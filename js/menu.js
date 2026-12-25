@@ -4,7 +4,7 @@ import { cleanName } from './maker.js';
 
 const MODES = ['all', 'effects', 'off'];
 
-export function makeMenu({ $, closed, saves, save, trevor, maker, clock, shift, sound, fetchBike, below }) {
+export function makeMenu({ $, stunts, closed, saves, save, trevor, maker, clock, shift, sound, fetchBike, below }) {
   const box = $('menu'), choices = [...box.querySelectorAll('[data-sound]')];
   const keep = { get: () => { try { return localStorage.getItem('sound'); } catch { return null; } }, set: v => { try { localStorage.setItem('sound', v); } catch {} } };
   const show = () => { for (const b of choices) b.setAttribute('aria-pressed', b.dataset.sound === sound.mode); $('now').textContent = clock.text(); const n = closed.left(); $('closed').textContent = closed.on ? 'Open up' : 'Be back soon!'; $('closed').setAttribute('aria-pressed', closed.on); $('closed-note').textContent = shift.haunt.on || shift.stalker.on ? 'Not while something is hunting you' : !closed.on ? 'No customers or night scares, so you can look around' : n ? `Closed. ${n} still here, finishing up` : 'Closed. No customers, no scares'; };
@@ -48,7 +48,7 @@ export function makeMenu({ $, closed, saves, save, trevor, maker, clock, shift, 
   const menu = {
     about,
     get open() { return !box.hidden; },
-    toggle(on = box.hidden) { const busy = shift.haunt.on || shift.stalker.on || below(); $('haunt').disabled = $('stalk').disabled = busy || !playing(); $('hour').disabled = $('fetch').disabled = !playing(); $('closed').disabled = !playing() || shift.haunt.on || shift.stalker.on; if (on) { save(); asking = 0; words = ''; tab('settings'); box.querySelector('h2').textContent = playing() ? 'Paused' : 'Menu'; $('resume').textContent = playing() ? 'Resume' : 'Close'; } box.hidden = !on; document.body.classList.toggle('paused', on); show(); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); sound.tap(); },
+    toggle(on = box.hidden) { const busy = shift.haunt.on || shift.stalker.on || below(); $('haunt').disabled = $('stalk').disabled = busy || !playing(); $('hour').disabled = $('fetch').disabled = !playing(); $('closed').disabled = !playing() || shift.haunt.on || shift.stalker.on; if (on) { save(); $('stunts').textContent = stunts(); asking = 0; words = ''; tab('settings'); box.querySelector('h2').textContent = playing() ? 'Paused' : 'Menu'; $('resume').textContent = playing() ? 'Resume' : 'Close'; } box.hidden = !on; document.body.classList.toggle('paused', on); show(); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); sound.tap(); },
   };
   if (MODES.includes(keep.get())) sound.setMode(keep.get());
   $('pause').addEventListener('click', () => menu.toggle(true));

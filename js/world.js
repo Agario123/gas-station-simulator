@@ -8,7 +8,6 @@ import { walkinProps } from './props-walkin.js';
 import { trevorProps } from './props-trevor.js';
 import { countryProps } from './props-country.js';
 import { barnProps } from './props-barn.js';
-import { makeCar } from './models.js';
 
 const props = { ...basics, ...drinkProps, ...walkinProps, ...trevorProps, ...countryProps, ...barnProps };
 
@@ -40,7 +39,6 @@ export function buildWorld(scene, layout, roads, hole) {
   const hay = roads.things.find(t => t.kind === 'field' && !t.rows); shared.uHay.value.set(hay.x - hay.w / 2, hay.x + hay.w / 2, hay.z - hay.d / 2, hay.z + hay.d / 2);
   const barn = roads.things.find(t => t.kind === 'horsebarn'); shared.uBarn.value.set(barn.x - barn.w / 2, barn.x + barn.w / 2, barn.z - barn.d / 2, barn.z + barn.d / 2); shared.uGable.value.set(barn.eave, (barn.ridge - barn.eave) / barn.w * 2, barn.aisle / 2, barn.d / 4);
   world.colliders.push({ x0: -132.07, x1: -131.93, z0: -290.1, z1: -286.9, y0: 0, y1: 0.95 });   // the piece of fence that can break
-  const wrecks = roads.wrecks.map(([kind, x, z, yaw]) => { const car = makeCar(kind); car.position.set(x, -0.13, z); car.rotation.y = yaw; scene.add(car); world.colliders.push({ x0: x - 0.95, x1: x + 0.95, z0: z - 2.2, z1: z + 2.2, y0: 0, y1: 1.45 }); return car; });
   const grass = makeGrass(scene, layout, roads, hole);
 
   // Rooms behind a closed door are not drawn at all
@@ -71,7 +69,6 @@ export function buildWorld(scene, layout, roads, hole) {
     // The sky comes along, and land that is lost in the haze is skipped
     world.daylight.follow(x, z); clouds.position.set(x * 0.9, 0, z * 0.9);
     const down = x > 1500; outer.group.visible = !shut && !down; world.group.visible = clouds.visible = world.daylight.heaven.visible = !down;   // in the bunker
-    for (const c of wrecks) c.visible = !shut && !down && Math.hypot(c.position.x - x, c.position.z - z) < 120;
     grass.update(dt, camera, outer.group.visible);
     for (const m of outer.group.children) { const { min, max } = m.geometry.boundingBox; m.visible = Math.hypot(Math.max(min.x - x, 0, x - max.x), Math.max(min.z - z, 0, z - max.z)) < 190; }
     for (const a of areas) {
